@@ -95,11 +95,11 @@ The same token is the fallback for any other supplier site that blocks the serve
 
 The **Supply Room Price Helper** Chrome extension saves the prices staff see on supplier websites while signed in (Henry Schein, Patterson and others), with no AI and nothing to type.
 
-1. **Setup → Data collection → Browser extension → Download**, and unzip it.
-2. In Chrome open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and pick the unzipped folder.
+1. **Setup → Data collection → Browser extension → Add to Chrome**. It opens the extension's page on the [Chrome Web Store](https://chromewebstore.google.com/detail/ahoochcpdoikniidiilodipjbolgmlfm) (Unlisted: only people with the link find it), and Chrome keeps it up to date.
+2. If a computer still has the old copy loaded by hand (Developer mode), remove that one in `chrome://extensions`.
 3. Back in Setup press **Turn on**, then **Copy pairing code**. Click the extension's toolbar button and paste the code.
 
-From then on, opening a product page that matches a Supply Room product (by its saved link or an item number on the page) saves the price shown, prefers "Your price" over list price, and shows a small note in the corner. Prices go into the product's price history like any other price check. The pairing code can only list products and save prices; **New code** or **Turn off** in Setup disconnects every paired browser. The source is in `extension/`; rebuild the download with `cd extension && zip -r ../supply-room-extension.zip .`.
+From then on, opening a product page that matches a Supply Room product (by its saved link or an item number on the page) saves the price shown, prefers "Your price" over list price, and shows a small note in the corner. Prices go into the product's price history like any other price check. The pairing code can only list products and save prices; **New code** or **Turn off** in Setup disconnects every paired browser. The source is in `extension/`. To publish an update, raise the version in `extension/manifest.json`, build the zip with `cd extension && zip -r ../supply-room-extension.zip .` and upload it in the Chrome Web Store developer dashboard.
 
 ### 7. Connect Claude (optional)
 1. In the site, open **Setup → Data collection → Claude connector** and press **Turn on**, then **Show link** and **Copy**. (Or put a long random key in `config.php` as `MCP_KEY` and build the link yourself: `https://<your site>/mcp.php?key=<your MCP_KEY>`.)
