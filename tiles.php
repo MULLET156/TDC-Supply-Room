@@ -32,10 +32,8 @@ try { $pdo = connect(); } catch (Throwable $e) { tile_out(503, ['error' => 'data
 // About 60 calls a minute, shared by all tiles (kept in the sign-in failures table under a name of its own)
 $now = time();
 try {
-    $pdo->prepare('DELETE FROM sr_fails WHERE ip = ? AND ts < ?')->execute(['tdc-tiles', $now - 60]);
-    $st = $pdo->prepare('SELECT COUNT(*) AS n FROM sr_fails WHERE ip = ? AND ts >= ?'); $st->execute(['tdc-tiles', $now - 60]);
-    if ((int)$st->fetch()['n'] >= 60) { header('Retry-After: 60'); tile_out(429, ['error' => 'rate_limited']); }
-    $pdo->prepare('INSERT INTO sr_fails (ip, ts) VALUES (?, ?)')->execute(['tdc-tiles', $now]);
+    if (hits_count($pdo, 'tdc-tiles', 60) >= 60) { header('Retry-After: 60'); tile_out(429, ['error' => 'rate_limited']); }
+    hits_add($pdo, 'tdc-tiles');
 } catch (Throwable $e) { /* the limit is a guard, not a reason to fail the tile */ }
 
 $base = 'https://' . preg_replace('/[^A-Za-z0-9.\-:]/', '', (string)($_SERVER['HTTP_HOST'] ?? '')) . rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/tiles.php'))), '/') . '/';

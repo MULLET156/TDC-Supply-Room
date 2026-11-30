@@ -24,11 +24,9 @@ if ($brand !== '') {
     $public = false;
 }
 
-$st = $pdo->prepare('SELECT mime, bytes FROM sr_blobs WHERE id = ?');
-$st->execute([$id]);
-$row = $st->fetch();
+$row = blob_get($pdo, $id);
 if (!$row) { http_response_code(404); exit; }
-$bytes = is_resource($row['bytes']) ? stream_get_contents($row['bytes']) : (string)$row['bytes'];
+$bytes = $row['bytes'];
 
 // Photo ids never change their picture, so browsers may keep them.
 header('Content-Type: ' . (in_array($row['mime'], IMG_TYPES, true) ? $row['mime'] : 'application/octet-stream'));

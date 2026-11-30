@@ -32,23 +32,18 @@ if ($op === 'status') {
 
 if ($op === 'login') {
     $ip = client_ip(); $now = time();
-    $pdo->prepare('DELETE FROM sr_fails WHERE ts < ?')->execute([$now - FAIL_WINDOW]);
-    $st = $pdo->prepare('SELECT COUNT(*) AS n FROM sr_fails WHERE ip = ?');
-    $st->execute([$ip]);
-    if ((int)$st->fetch()['n'] >= MAX_FAILS) {
+    if (hits_count($pdo, $ip, FAIL_WINDOW) >= MAX_FAILS) {
         fail(429, 'too_many', 'Too many wrong passwords. Wait 15 minutes and try again.');
     }
     $pw = $req['password'] ?? '';
     if (!is_string($pw) || !hash_equals((string)OFFICE_PASSWORD, $pw)) {
-        $pdo->prepare('INSERT INTO sr_fails (ip, ts) VALUES (?, ?)')->execute([$ip, $now]);
+        hits_add($pdo, $ip);
         usleep(600000);
         fail(401, 'wrong_password', 'That password isn\'t right.');
     }
     $token = bin2hex(random_bytes(32));
     $exp = $now + TOKEN_DAYS * 86400;
-    $pdo->prepare('DELETE FROM sr_tokens WHERE expires < ?')->execute([$now]);
-    $pdo->prepare('INSERT INTO sr_tokens (token_hash, pw_fp, expires) VALUES (?, ?, ?)')
-        ->execute([hash('sha256', $token), pw_fp(), $exp]);
+    session_add($pdo, hash('sha256', $token), pw_fp(), $exp);
     set_cookie($token, $exp);
     out(200, ['ok' => true]);
 }
@@ -56,7 +51,7 @@ if ($op === 'login') {
 if ($op === 'logout') {
     $t = $_COOKIE[COOKIE] ?? '';
     if (is_string($t) && $t !== '') {
-        $pdo->prepare('DELETE FROM sr_tokens WHERE token_hash = ?')->execute([hash('sha256', $t)]);
+        session_remove($pdo, hash('sha256', $t));
     }
     set_cookie('', 1);
     out(200, ['ok' => true]);
@@ -155,12 +150,12 @@ try {
 
         case 'blob_delete': {
             $id = (string)($req['id'] ?? '');
-            if (preg_match('/^[a-f0-9]{32}$/', $id)) $pdo->prepare('DELETE FROM sr_blobs WHERE id = ?')->execute([$id]);
+            blob_delete($pdo, $id);
             out(200, ['ok' => true]);
         }
 
         case 'blob_list': {
-            $ids = array_column($pdo->query('SELECT id FROM sr_blobs')->fetchAll(), 'id');
+            $ids = blob_ids($pdo);
             out(200, ['ok' => true, 'ids' => $ids]);
         }
 
