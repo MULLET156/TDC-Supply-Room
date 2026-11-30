@@ -94,3 +94,54 @@ html :is(input[type=checkbox],input[type=radio]){accent-color:var(--accent)}
   html :has(> .tdc-gh) > *{break-inside:avoid;page-break-inside:avoid}
   html a{text-decoration:none!important;color:inherit!important}
 }
+
+/* ---------- 8. Provider colours (DESIGN.md §2 "Provider colours", §8; #54, #105) ----------
+   Names: blue, teal, purple, magenta, brown, slate. Always show the provider's name or initials too.
+   <span class="tdc-prov-swatch" style="background:var(--tdc-prov-blue)"></span>
+   <span class="tdc-prov-chip" style="background:var(--tdc-prov-blue-tint);color:var(--tdc-prov-blue)">…swatch… DR</span>
+   <fieldset class="tdc-prov-pick"> label > input[type=radio] + swatch … </fieldset> */
+:root{--tdc-prov-blue:#2B5FAE;--tdc-prov-blue-tint:#E6ECF5;--tdc-prov-teal:#0F7470;--tdc-prov-teal-tint:#E2EEEE;--tdc-prov-purple:#6A3FC4;--tdc-prov-purple-tint:#EDE8F8;
+  --tdc-prov-magenta:#A02A72;--tdc-prov-magenta-tint:#F4E5EE;--tdc-prov-brown:#8A5A1E;--tdc-prov-brown-tint:#F1EBE4;--tdc-prov-slate:#4A5A6A;--tdc-prov-slate-tint:#E9EBED}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="arcade"]):not([data-theme="quest"]){
+  --tdc-prov-blue:#6F9BE0;--tdc-prov-blue-tint:#293C4E;--tdc-prov-teal:#3FB8B0;--tdc-prov-teal-tint:#204245;--tdc-prov-purple:#A88BE6;--tdc-prov-purple-tint:#353950;
+  --tdc-prov-magenta:#E07BB8;--tdc-prov-magenta-tint:#403546;--tdc-prov-brown:#D09A55;--tdc-prov-brown-tint:#3D3C33;--tdc-prov-slate:#A3B2C2;--tdc-prov-slate-tint:#344048}}
+:root[data-theme="dark"]{--tdc-prov-blue:#6F9BE0;--tdc-prov-blue-tint:#293C4E;--tdc-prov-teal:#3FB8B0;--tdc-prov-teal-tint:#204245;--tdc-prov-purple:#A88BE6;--tdc-prov-purple-tint:#353950;
+  --tdc-prov-magenta:#E07BB8;--tdc-prov-magenta-tint:#403546;--tdc-prov-brown:#D09A55;--tdc-prov-brown-tint:#3D3C33;--tdc-prov-slate:#A3B2C2;--tdc-prov-slate-tint:#344048}
+.tdc-prov-swatch{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle;flex:none}
+.tdc-prov-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-weight:700;font-size:13px;margin-right:8px}
+.tdc-prov-pick{border:0!important;padding:6px 0 0!important;margin:0;display:flex;flex-wrap:wrap;gap:0 4px}
+.tdc-prov-pick label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+@media (pointer:coarse){.tdc-prov-pick label{min-height:44px;min-width:44px;justify-content:center}}
+
+/* ---------- 9. Steps: setup wizard and other step-by-step flows (DESIGN.md §5 "Steps"; #105) ----------
+   <ol class="tdc-steps">
+     <li class="tdc-step" data-state="done"><a href="…"><span class="tdc-step-n">1</span><span class="tdc-step-name">Practice</span></a></li>
+     <li class="tdc-step" data-state="skipped"><a href="…"><span class="tdc-step-n">2</span><span class="tdc-step-name">Open Dental</span><small>skipped</small></a></li>
+     <li class="tdc-step" aria-current="step"><span class="tdc-step-n">3</span><span class="tdc-step-name">Modules</span></li>
+     <li class="tdc-step" data-state="todo"><span class="tdc-step-n">4</span><span class="tdc-step-name">Staff</span></li>
+   </ol>
+   <div class="tdc-steps-now">Step 3 of 5 · Modules <div class="tdc-meter">…</div></div>  (phones only) */
+.tdc-steps{--st-ok:var(--tdc-ok,var(--ok,#2C7638));--st-warn:var(--tdc-warn,var(--warn,#8A4B00));--st-new:var(--tdc-new,var(--new,#56696E));--st-acc:var(--tdc-accent,var(--pg,var(--accent)));
+  list-style:none;margin:0 0 18px;padding:0;display:flex;align-items:flex-start;counter-reset:none}
+.tdc-step{flex:1 1 0;position:relative;display:flex;justify-content:center;min-width:0}
+.tdc-step > :is(a,button){display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:inherit;text-decoration:none;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.tdc-step:not(:has(> a,> button)){flex-direction:column;align-items:center;gap:4px;text-align:center}
+.tdc-step + .tdc-step::before{content:"";position:absolute;top:13px;right:calc(50% + 20px);left:calc(-50% + 20px);height:2px;background:var(--tdc-line,var(--line))}
+.tdc-step[data-state="done"] + .tdc-step::before{background:var(--st-ok)}
+.tdc-step-n{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--st-new);color:var(--st-new);
+  font:700 13px/1 "JetBrains Mono",ui-monospace,monospace;background:var(--tdc-surface,var(--surface));box-sizing:border-box}
+.tdc-step-name{font:600 13px/1.25 "Figtree",system-ui,sans-serif;color:var(--tdc-muted,var(--muted))}
+.tdc-step small{font:600 11px/1.2 "Figtree",system-ui,sans-serif;color:var(--st-warn)}
+.tdc-step[aria-current="step"] .tdc-step-n{background:var(--st-acc);border-color:var(--st-acc);color:#fff}
+.tdc-step[aria-current="step"] .tdc-step-name{color:var(--tdc-ink,var(--ink,var(--fg)));font-weight:700}
+.tdc-step[data-state="done"] .tdc-step-n{background:var(--st-ok);border-color:var(--st-ok);color:#fff;font-size:0}
+.tdc-step[data-state="done"] .tdc-step-n::after{content:"✓";font-size:15px}
+.tdc-step[data-state="done"] .tdc-step-name{color:var(--tdc-ink,var(--ink,var(--fg)))}
+.tdc-step[data-state="skipped"] .tdc-step-n{border-color:var(--st-warn);color:var(--st-warn)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tdc-step:is([aria-current="step"],[data-state="done"]) .tdc-step-n{color:#11191C}}
+:root[data-theme="dark"] .tdc-step:is([aria-current="step"],[data-state="done"]) .tdc-step-n{color:#11191C}
+.tdc-step a:focus-visible{outline:2px solid var(--st-acc);outline-offset:3px;border-radius:8px}
+@media (pointer:coarse){.tdc-step > :is(a,button){min-height:44px;min-width:44px}}
+.tdc-steps-now{display:none;font:600 14px/1.3 "Figtree",system-ui,sans-serif;margin:0 0 14px}
+.tdc-steps-now .tdc-meter{margin-top:6px}
+@media (max-width:640px){.tdc-steps{display:none}.tdc-steps-now{display:block}}
