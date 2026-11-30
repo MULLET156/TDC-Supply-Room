@@ -348,10 +348,17 @@ function call_tool(PDO $pdo, string $name, array $a): array {
             $offers = array_values(array_filter((array)($it['offers'] ?? []), fn($o) => !($sameSup($o) && ($o['kind'] ?? '') !== 'invoice' && ($o['kind'] ?? '') !== 'typed' && $grp($o['kind'] ?? '') === $grp($offer['kind']))));
             $offers[] = $offer;
             $it['offers'] = array_slice($offers, -20);
+            // A product with no price yet takes this reading as its price, when it is from the product's own supplier
+            // and for this exact product (not a similar one). A price already on the product is never changed here.
+            $filled = false;
+            if (!$sim && (numv(preg_replace('/[$,\s]/', '', (string)($it['unitCost'] ?? ''))) ?? 0) <= 0
+                && strcasecmp(canon_supplier($pdo, (string)($it['supplier'] ?? '')), $sup) === 0) {
+                $it['unitCost'] = '$' . number_format($pr, 2); $filled = true;
+            }
             save($pdo, 'items', $id, $it);
             save($pdo, 'prices', new_id(), ['at' => $offer['at'], 'itemId' => $id, 'src' => $sup, 'price' => (float)$pr, 'pack' => $offer['pack'], 'sku' => $offer['sku'], 'url' => $offer['url'], 'kind' => $offer['kind'], 'by' => $w]
                 + (!empty($a['similar']) ? ['similar' => true] + (isset($offer['title']) ? ['title' => $offer['title']] : []) : []));
-            $res = ['saved' => true, 'id' => $id, 'offer' => $offer, 'previous' => null];
+            $res = ['saved' => true, 'id' => $id, 'offer' => $offer, 'previous' => null] + ($filled ? ['priceFilled' => $it['unitCost']] : []);
             $chg = '';
             if ($prev) {
                 $pp = (float)$prev['price']; $d = round($pr - $pp, 2);
@@ -361,7 +368,7 @@ function call_tool(PDO $pdo, string $name, array $a): array {
                 if (($prev['pack'] ?? '') !== '' && $offer['pack'] !== '' && strcasecmp((string)$prev['pack'], $offer['pack']) !== 0) $res['note'] = 'The pack size differs from the previous check, so the change may not compare like with like.';
                 $chg = $d == 0 ? ', unchanged' : ', ' . ($d > 0 ? 'up' : 'down') . ' $' . number_format(abs($d), 2) . ' since ' . hist_day($prev['at'] ?? 0);
             }
-            logit($pdo, 'Price checked', $id, $it['name'] ?? '', $sup . ': $' . number_format($pr, 2) . ($offer['pack'] ? ' / ' . $offer['pack'] : '') . ($offer['kind'] === 'live' ? ' (signed in)' : '') . $chg, $w);
+            logit($pdo, 'Price checked', $id, $it['name'] ?? '', $sup . ': $' . number_format($pr, 2) . ($offer['pack'] ? ' / ' . $offer['pack'] : '') . ($offer['kind'] === 'live' ? ' (signed in)' : '') . $chg . ($filled ? '; set as the price (it had none)' : ''), $w);
             return text_result($res);
         }
         case 'price_history': {
