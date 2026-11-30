@@ -14,8 +14,8 @@
 <title>TDC Supply Room</title>
 <style>:root{color-scheme:light;box-sizing:border-box}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* colour-coded header buttons, the same in all three apps: lists = navy, new = the app colour, log = olive, setup = grey */
 :root{--hb-nav:#1c3466;--hb-nav-soft:#dfe6f4;--hb-log:#4E5833;--hb-log-soft:#e5e9d8;--hb-set:#46575B;--hb-set-soft:#E4EAEA;--hb-fg:#ffffff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hb-nav:#93b4ff;--hb-nav-soft:#1d2a44;--hb-log:#b5c48a;--hb-log-soft:#2a3322;--hb-set:#b7c4c6;--hb-set-soft:#26343a;--hb-fg:#111a1d}}
-:root[data-theme="dark"]{--hb-nav:#93b4ff;--hb-nav-soft:#1d2a44;--hb-log:#b5c48a;--hb-log-soft:#2a3322;--hb-set:#b7c4c6;--hb-set-soft:#26343a;--hb-fg:#111a1d}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--hb-nav:#85A1DE;--hb-nav-soft:#1d2a44;--hb-log:#99AA6B;--hb-log-soft:#2a3322;--hb-set:#90A5AA;--hb-set-soft:#26343a;--hb-fg:#111a1d}}
+:root[data-theme="dark"]{--hb-nav:#85A1DE;--hb-nav-soft:#1d2a44;--hb-log:#99AA6B;--hb-log-soft:#2a3322;--hb-set:#90A5AA;--hb-set-soft:#26343a;--hb-fg:#111a1d}
 header .topright .tooltabs .tab[data-t="log"]{border:1.5px solid var(--hb-log);background:var(--hb-log-soft);color:var(--hb-log)}
 header .topright .tooltabs .tab[data-t="log"][aria-selected="true"]{background:var(--hb-log);border-color:var(--hb-log);color:var(--hb-fg)}
 header .topright .tooltabs .tab[data-t="setup"]{border:1.5px solid var(--hb-set);background:var(--hb-set-soft);color:var(--hb-set)}
@@ -37,8 +37,8 @@ html .tdc-gh.archhead{--gc:var(--muted)}
 :root{
   --bg:#f3f6f6; --surface:#ffffff; --sunk:#e8eeee; --line:#d5dfdf;
   --fg:#14201f; --muted:#5b6b6a;
-  --accent:#0b6e69; --accent-fg:#ffffff; --accent-soft:#d6ecea;
-  --warn:#a35a00; --warn-soft:#fbead2; --bad:#b3261e; --bad-soft:#f9dedb; --info:#2b4fbf; --info-soft:#dfe6fb; --ok:#2c7638;
+  --accent:#1C3466; --accent-fg:#ffffff; --accent-soft:#DFE6F4;
+  --warn:#a35a00; --warn-soft:#fbead2; --bad:#b3261e; --bad-soft:#f9dedb; --info:#2F557F; --info-soft:#E0E8F2; --ok:#2c7638;
   --red:#c62828; --red-fg:#ffffff; --red-soft:#fde3e1; --yel:#f2c12e; --yel-fg:#3b2c00; --yel-soft:#fff4cc; --yel-ink:#7a5a00;
   --f-ui:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
@@ -46,11 +46,11 @@ html .tdc-gh.archhead{--gc:var(--muted)}
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#11191C; --surface:#18242A; --sunk:#1F2E34; --line:#2D3E45; --red:#C62828; --red-fg:#ffffff; --red-soft:#413336; --yel:#f2c12e; --yel-fg:#2a1f00; --yel-soft:#3a3010; --yel-ink:#f2c12e;
-  --fg:#E5EBE7; --muted:#9AA69F; --accent:#85A1DE; --accent-fg:#11191C; --accent-soft:#273749;
+  --fg:#E5EBE7; --muted:#9AA69F; --accent:#698CD6; --accent-fg:#11191C; --accent-soft:#273749;
   --warn:#F58500; --warn-soft:#403522; --bad:#E98680; --bad-soft:#413336; --info:#84AAD1; --info-soft:#293C4A; --ok:#47BB5B; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#11191C; --surface:#18242A; --sunk:#1F2E34; --line:#2D3E45; --red:#C62828; --red-fg:#ffffff; --red-soft:#413336; --yel:#f2c12e; --yel-fg:#2a1f00; --yel-soft:#3a3010; --yel-ink:#f2c12e;
-  --fg:#E5EBE7; --muted:#9AA69F; --accent:#85A1DE; --accent-fg:#11191C; --accent-soft:#273749;
+  --fg:#E5EBE7; --muted:#9AA69F; --accent:#698CD6; --accent-fg:#11191C; --accent-soft:#273749;
   --warn:#F58500; --warn-soft:#403522; --bad:#E98680; --bad-soft:#413336; --info:#84AAD1; --info-soft:#293C4A; --ok:#47BB5B; color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.4;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
@@ -562,19 +562,19 @@ header .wrap{padding-block:10px 12px;gap:10px}
 :root{
   --bg:#f4f4ef; --surface:#ffffff; --sunk:#ebece4; --line:#d7d9cd;
   --fg:#1f2d33; --muted:#5c6459;
-  --accent:#4e5833; --accent-fg:#ffffff; --accent-soft:#e5e9d8;
+  --accent:#1C3466; --accent-fg:#ffffff; --accent-soft:#DFE6F4;
   --slate:#22343c; --slate-fg:#ffffff;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#11191C; --surface:#18242A; --sunk:#1F2E34; --line:#2D3E45;
   --fg:#E5EBE7; --muted:#9AA69F;
-  --accent:#85A1DE; --accent-fg:#11191C; --accent-soft:#273749;
+  --accent:#698CD6; --accent-fg:#11191C; --accent-soft:#273749;
   --slate:#e0e8e8; --slate-fg:#18242a;
 }}
 :root[data-theme="dark"]{
   --bg:#11191C; --surface:#18242A; --sunk:#1F2E34; --line:#2D3E45;
   --fg:#E5EBE7; --muted:#9AA69F;
-  --accent:#85A1DE; --accent-fg:#11191C; --accent-soft:#273749;
+  --accent:#698CD6; --accent-fg:#11191C; --accent-soft:#273749;
   --slate:#e0e8e8; --slate-fg:#18242a;
 }
 header{border-bottom:3px solid var(--accent)}
@@ -597,8 +597,6 @@ body{margin:0}
 :root[data-theme="dark"] .tab.t-need, :root[data-theme="dark"] .tab.t-need .n{color:#ff8f87}
 :root[data-theme="dark"] .tab.t-need[aria-selected="true"]{background:#c4362f;border-color:#c4362f}
 :root[data-theme="dark"] .tab.t-need[aria-selected="true"], :root[data-theme="dark"] .tab.t-need[aria-selected="true"] .n{color:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--warn:#f0a94a}}
-:root[data-theme="dark"]{--warn:#f0a94a}
 
 /* always-visible save */
 .panel .savebar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));margin:0 -16px calc(-18px - env(safe-area-inset-bottom,0px));padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line);z-index:3;box-shadow:0 -6px 14px rgba(0,0,0,.06)}

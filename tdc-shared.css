@@ -26,6 +26,7 @@ html .tdc-gh{--gc:var(--pg,var(--accent));display:flex!important;flex-wrap:wrap!
 html .tdc-gh:first-child{margin-top:4px!important}
 html .tdc-gh::before{content:""!important;flex:none!important;width:12px!important;height:12px!important;border-radius:50%!important;background:var(--gc)!important}
 html .tdc-gh:has(img,svg:not(.tdc-gchev svg),.tdc-gicon)::before{display:none!important}
+html .tdc-gh .tdc-gicon{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:28px!important;height:28px!important;border-radius:8px!important;background:var(--gc-soft,var(--sunk))!important;color:var(--gc)!important;flex:none!important}
 html .tdc-gh > *{font-family:inherit!important;font-stretch:inherit!important;font-size:inherit!important;font-weight:inherit!important;letter-spacing:inherit!important;text-transform:inherit!important;color:inherit!important}
 html .tdc-gh > :first-child{display:inline-flex!important;flex-wrap:wrap!important;align-items:center!important;gap:4px 8px!important;flex:0 1 auto!important;min-width:0!important;max-width:calc(100% - 96px)!important}
 html .tdc-gh::before,html .tdc-gh .tdc-gcount,html .tdc-gh .tdc-gchev{flex:none!important}
@@ -57,6 +58,7 @@ button,a,label,select,summary,[role="button"]{touch-action:manipulation}
   html :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=hidden]),select,textarea){font-size:max(16px,1em)!important}
   html input:is([type=checkbox],[type=radio]){min-width:22px;min-height:22px}
   html .tdc-gh{min-height:44px}
+  html :is(.tdc-dialog,.tdc-form) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select){min-height:44px}
 }
 /* No hover-only information: anything shown on hover must also be reachable by tap. Hover tints only where a mouse exists. */
 @media (hover:none){html .tdc-hover-only{display:none!important}}
