@@ -2,7 +2,8 @@
    ONE copy lives in every TDC app next to index.html and must match this file exactly (the design check compares them).
    Load it with <script src="tdc-shared.js" defer></script>. It needs nothing from the app.
    What it does: group headings (class "tdc-gh") get the fold arrow; tapping a heading folds or opens its group,
-   and folded groups are remembered on this device. Works after every re-render (it watches the page). */
+   and folded groups are remembered on this device. Works after every re-render (it watches the page).
+   A heading with data-nofold (e.g. Settings list page on phones) is only a heading: no arrow, no folding. */
 (function(){
   "use strict";
   var KEY="tdc-folds:"+location.pathname;
@@ -38,7 +39,7 @@
     apply(h);
   }
   function scan(root){
-    (root||document).querySelectorAll(".tdc-gh").forEach(function(h){h.dataset.tdcGh?apply(h):prep(h)});
+    (root||document).querySelectorAll(".tdc-gh:not([data-nofold])").forEach(function(h){h.dataset.tdcGh?apply(h):prep(h)});
   }
   function toggle(h){
     var k=label(h);
@@ -53,7 +54,7 @@
     toggle(h);
   });
   document.addEventListener("keydown",function(e){
-    if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("tdc-gh")){e.preventDefault();toggle(e.target)}
+    if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("tdc-gh")&&!e.target.hasAttribute("data-nofold")){e.preventDefault();toggle(e.target)}
   });
   var pending=false;
   function later(){if(pending)return;pending=true;requestAnimationFrame(function(){pending=false;scan()})}
