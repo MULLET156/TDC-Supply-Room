@@ -144,5 +144,5 @@ html :is(input[type=checkbox],input[type=radio]){accent-color:var(--accent)}
 .tdc-step a:focus-visible{outline:2px solid var(--st-acc);outline-offset:3px;border-radius:8px}
 @media (pointer:coarse){.tdc-step > :is(a,button){min-height:44px;min-width:44px}}
 .tdc-steps-now{display:none;font:600 14px/1.3 "Figtree",system-ui,sans-serif;margin:0 0 14px}
-.tdc-steps-now .tdc-meter{margin-top:6px}
+.tdc-steps-now .tdc-meter{display:block;width:100%;margin-top:6px}
 @media (max-width:640px){.tdc-steps{display:none}.tdc-steps-now{display:block}}
