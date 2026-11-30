@@ -255,7 +255,7 @@ function call_tool(PDO $pdo, string $name, array $a): array {
             $p = clean_fields($a);
             if (isset($p['supplier'])) $p['supplier'] = canon_supplier($pdo, (string)$p['supplier']);
             foreach (['cat', 'sub', 'loc'] as $cf) if (isset($p[$cf]) && $p[$cf] !== '') $p[$cf] = canon_name($pdo, $cf, (string)$p[$cf]);
-            if (!empty($a['photo_url'])) { $old = $it['photo'] ?? ''; $p['photo'] = save_photo($pdo, (string)$a['photo_url']); if ($old) $pdo->prepare('DELETE FROM sr_blobs WHERE id = ?')->execute([$old]); }
+            if (!empty($a['photo_url'])) { $old = $it['photo'] ?? ''; $p['photo'] = save_photo($pdo, (string)$a['photo_url']); if ($old) blob_delete($pdo, (string)$old); }
             if (!$p) throw new RuntimeException('Nothing to change.');
             $changed = array_keys($p);
             $it = array_merge($it, $p, ['updatedAt' => (int)round(microtime(true) * 1000), 'updatedBy' => $w]);

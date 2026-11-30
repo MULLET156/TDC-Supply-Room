@@ -12,7 +12,8 @@ New products can be added from a supplier's product link: the server reads the p
 | `api.php` | Saves and loads data for the page, handles the office password, stores photos, reads product links and asks Claude. |
 | `blob.php` | Shows saved product photos (signed-in devices only). |
 | `mcp.php` | The connector for Claude (Model Context Protocol). |
-| `lib.php` | Code shared by the files above. Creates its database tables on first use. |
+| `lib.php` | Code shared by the files above (reading product pages, asking the AI, price rules). |
+| `data.php` | **Every database read and write, in one place.** Creates the tables on first use. No other file talks to the database. |
 | `config.sample.php` | Template for `config.php`, which holds the passwords and keys. `config.php` is never committed. |
 | `.htaccess` | Forces HTTPS and keeps `config.php`, `lib.php` and the `.git` folder private. |
 
@@ -113,6 +114,37 @@ What Claude can do through the connector: search items, see one item, list suppl
 ## Updating
 
 Edit the files and push to `main`. With auto deployment on, Hostinger picks the change up within a minute or two; otherwise click **Deploy** in hPanel → GIT. `config.php` and the database (including photos) are never touched by a deploy.
+
+## What the app stores
+
+Everything lives in one MySQL database on Hostinger (SQLite when testing on a computer). All of it is read and written by `data.php`. **No patient information is stored**, and none should go into notes.
+
+**Inventory data** (the `sr_docs` table, one small JSON record each, in these groups):
+
+| Group | What's in it |
+|---|---|
+| `items` | Products: name, supplier, SKU and part numbers, barcode, category, storage location, count on hand, reserve and 911 levels, price, package size, product link, photo id, notes, expiry dates, "on order" details. |
+| `prices` | Every price reading (store, price, date, link, where it came from: the extension, Claude, a packing slip). This is the price history. |
+| `orders` | Orders placed and packing slips read: supplier, date, lines, what was received. |
+| `log` | The activity log: who (staff initials) changed what, and when. |
+| `counts` | Count sessions: when, who, which products were counted. |
+| `reps` | Supplier reps: name, phone, email, notes. |
+| `supinfo` | Per-supplier details: website, order history page, account number, and the supplier website username and password typed in Setup (saved as typed, readable by anyone signed in), plus "skip in Compare" and similar switches. |
+| `settings` | Office setup: staff initials, categories, storage locations, supplier order, label printer type, rules (price check schedule, Compare stores), colours. |
+
+**Other tables:**
+
+| Table | What's in it |
+|---|---|
+| `sr_blobs` | Product photos (JPEG, PNG, WebP or GIF, 6 MB each at most). |
+| `sr_tokens` | Signed-in devices: a scrambled (hashed) copy of each device's sign-in, and when it expires. No passwords. |
+| `sr_fails` | Recent wrong-password attempts per network address, and Dashboard tile requests, kept 15 minutes for the limits. |
+| `sr_secrets` | API keys pasted in **Setup → Data collection** (AI and web search services). The page only ever sees whether a key is set and its last 4 characters. |
+| `sr_meta` | A change counter, so open devices know when to refresh. |
+
+**Kept outside the database:** `config.php` on the server (never in Git) holds the office password, the database login, the connector key, the Dashboard tile key and any API keys put there. **On each device** the browser remembers only small preferences (light or dark, sound, Group by choice, the staff member's initials).
+
+When the Supply Room later becomes a TDC Office module (TDC-Office-Plan PLAN.md, phase 6), the data moves once, by an export and import; `data.php` is the part that gets replaced.
 
 ## Backups
 

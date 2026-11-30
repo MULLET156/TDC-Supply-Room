@@ -16,7 +16,7 @@ RewriteRule ^tdc/tiles/([a-z0-9-]+)/?$ tiles.php?id=$1 [L,QSA]
 # Keep settings, shared code, the Git folder and project files private.
 RewriteRule (^|/)\.git(/|$) - [F,L]
 RewriteRule (^|/)dev(/|$) - [F,L]
-<FilesMatch "^(config\.php|config\.sample\.php|lib\.php|README\.md|\.gitignore|.*\.sql|.*\.sqlite|.*\.json)$">
+<FilesMatch "^(config\.php|config\.sample\.php|lib\.php|data\.php|README\.md|\.gitignore|.*\.sql|.*\.sqlite|.*\.json)$">
   Require all denied
 </FilesMatch>
 
