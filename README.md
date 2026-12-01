@@ -167,3 +167,7 @@ define('DB_SQLITE_PATH', __DIR__ . '/dev/test.sqlite');
 ```
 
 Then run `php -S 127.0.0.1:8765` in this folder and open http://127.0.0.1:8765/.
+
+## License
+
+Copyright © 2026 Ryan A. Millet. **All rights reserved.** The code is public so it can be read, but it may not be copied, changed, sold or used without written permission. See [LICENSE](LICENSE).
