@@ -146,3 +146,18 @@ html :is(input[type=checkbox],input[type=radio]){accent-color:var(--accent)}
 .tdc-steps-now{display:none;font:600 14px/1.3 "Figtree",system-ui,sans-serif;margin:0 0 14px}
 .tdc-steps-now .tdc-meter{display:block;width:100%;margin-top:6px}
 @media (max-width:640px){.tdc-steps{display:none}.tdc-steps-now{display:block}}
+
+/* ---------- 10. Demo data badge (CONTRACT §6, DESIGN.md §5 "Demo data badge"; #146) ----------
+   Drawn by the Dashboard's shell.js in the shared header, right after the page title, whenever the gateway
+   says "opendental": "demo". Modules never draw their own.
+   <div class="tdc-title-row"><h1 …>Title</h1>
+     <button type="button" class="tdc-demo-badge tdc-compact" aria-label="Demo data: invented patients. Tap for details"><svg …beaker…/>Demo data</button></div>
+   Tapping it shows the explanation (a tdc-toast): "Demo Open Dental: invented patients. Nothing here reaches a real chart." */
+.tdc-title-row{display:flex;align-items:center;gap:10px;min-width:0}
+.tdc-title-row > :first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html .tdc-demo-badge{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:26px;padding:2px 10px 2px 8px;border-radius:999px;
+  border:1.5px solid var(--tdc-warn,var(--warn,#8A4B00));background:var(--tdc-warn-soft,var(--warn-soft,#FBEBD3));color:var(--tdc-warn,var(--warn,#8A4B00));
+  font:700 13px/1 "Figtree",system-ui,sans-serif;letter-spacing:.01em;text-transform:none;white-space:nowrap;cursor:pointer}
+html .tdc-demo-badge svg{width:14px;height:14px;flex:none}
+html .tdc-demo-badge:focus-visible{outline:2px solid var(--tdc-warn,var(--warn,#8A4B00));outline-offset:2px}
+@media print{html .tdc-demo-badge{display:inline-flex!important;background:#fff!important;color:#000!important;border-color:#000!important}}
