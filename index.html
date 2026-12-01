@@ -1122,7 +1122,7 @@ body[data-view="sups"],body[data-view="cats"],body[data-view="locs"]{--pg:var(--
 body[data-view] header{border-bottom-color:var(--pg,var(--accent))}
 body[data-view="all"] main,body[data-view="need"] main,body[data-view="ordered"] main,body[data-view="exp"] main,body[data-view="sups"] main,body[data-view="cats"] main,body[data-view="locs"] main{background:color-mix(in srgb,var(--pg-soft) 55%,var(--bg));border-top:4px solid var(--pg);min-height:60vh}
 .tabs-main .tab{position:relative;transition:opacity .15s}
-.tabs-main:has(.tab[aria-selected="true"]) .tab[aria-selected="false"]{opacity:.72}
+.tabs-main:has(.tab[aria-selected="true"]) .tab[aria-selected="false"]{opacity:1}
 .tabs-main:has(.tab[aria-selected="true"]) .tab[aria-selected="false"]:hover{opacity:.85}
 .tabs-main .tab[aria-selected="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--fg);z-index:1}
 .tabs-main .tab[aria-selected="true"]::after{content:"";position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--fg)}
@@ -2270,7 +2270,7 @@ label.selall:has(.chk:focus-visible){outline:2px solid var(--accent);outline-off
           <button class="hdrbtn" id="themeBtn" type="button" aria-label="Switch theme"></button>
           <button class="hdrbtn sndbtn" id="sndBtn" type="button" aria-label="Sound effects on"></button>
           <div class="sync"><span class="dot" id="dot"></span><span id="syncTxt">Connecting…</span></div>
-          <div class="whoami" id="whoBox"><label for="who">Logging as</label><select id="who"><option value="">Pick…</option></select></div>
+          <div class="whoami" id="whoBox"><label for="who">Logging as</label><select id="who" aria-label="Logging as"><option value="">Pick…</option></select></div>
         </div>
         <div class="toolrow2">
           <button class="btn pri addhdr" id="addBtn" type="button" title="New product (shortcut: N)"><i data-ic="plus"></i>New product</button>
@@ -2285,7 +2285,7 @@ label.selall:has(.chk:focus-visible){outline:2px solid var(--accent);outline-off
       <button class="tab big t-ord" role="tab" data-t="ordered" aria-selected="false"><span class="tl"><i data-ic="truck"></i>On the way</span> <span class="n" id="n-ordered">–</span></button>
       <button class="tab big t-exp" role="tab" data-t="exp" aria-selected="false"><span class="tl"><i data-ic="hourglass"></i>Expiring</span> <span class="n" id="n-exp">–</span></button>
       <button class="tab big cntbtn" role="tab" data-t="count" aria-selected="false"><i data-ic="clipcheck" class="bigic"></i><span class="cl tl"><span class="lg">Inventory counter</span><span class="sh">Count</span></span></button>
-      <button class="tab big morebtn" type="button" id="moreBtn" aria-haspopup="dialog"><span class="tl"><svg class="ic" viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>More</span></button>
+      <button class="tab big morebtn" type="button" role="tab" aria-selected="false" id="moreBtn" aria-haspopup="dialog"><span class="tl"><svg class="ic" viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>More</span></button>
     </div>
     <div class="pagehead" id="pageHead" aria-live="polite"><div class="pht"><h2 id="phTitle"></h2><button type="button" class="phinfo tdc-info" id="phInfo" data-phinfo aria-expanded="false" aria-controls="phSub" aria-label="About this page" title="About this page">i</button></div><span class="phn" id="phN"></span><p id="phSub" hidden></p></div>
     <div class="cmrow"><div id="jumpSlot"></div><button class="btn sm" id="scanHd" type="button" hidden><i data-ic="barcode"></i>Scan</button></div>
