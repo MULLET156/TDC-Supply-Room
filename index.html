@@ -28,7 +28,7 @@ header .topright .tooltabs .tab[data-t="setup"][aria-selected="true"]{background
 <script src="tdc-shared.js" defer></script>
 <style>.tdc-gh.xgrp{--gc:var(--warn);--gc-soft:var(--warn-soft)}
 html .tdc-gh.archhead{--gc:var(--muted)}
-@media (pointer:coarse) and (max-width:640px){html #who{width:84px!important}}
+@media (pointer:coarse) and (max-width:640px){html #who{width:auto!important;min-width:72px!important;max-width:120px!important}}
 /* tablets (641–1099px): app name beside the logo, as in the other two apps */
 @media (min-width:641px) and (max-width:1099.98px){html header .top{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo title tools1" "logo title tools2"}html header .top .logo{margin:0;align-self:center}html header .titlerow{align-self:center;padding-left:8px}}
 @media (min-width:641px) and (max-width:900px){html header .top{grid-template-areas:"logo title tools1" "tools2 tools2 tools2";row-gap:8px}html header .toolrow2{justify-self:end}html header .toolrow{grid-area:tools1;grid-column:auto;padding-top:0;align-self:center}html header .top .logo img{height:44px}html header .apptitle{font-size:28px}}</style>
