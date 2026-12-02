@@ -162,3 +162,26 @@ html .tdc-demo-badge{flex:none;display:inline-flex;align-items:center;gap:5px;mi
 html .tdc-demo-badge svg{width:14px;height:14px;flex:none}
 html .tdc-demo-badge:focus-visible{outline:2px solid var(--tdc-warn,var(--warn,#8A4B00));outline-offset:2px}
 @media print{html .tdc-demo-badge{display:inline-flex!important;background:#fff!important;color:#000!important;border-color:#000!important}}
+
+/* ---------- 11. Benefits left (DESIGN.md §5 "Benefits left"; the Daysheet's design, made universal) ----------
+   Every module shows insurance benefits remaining the same way: amount left in the status colour, "of $max left",
+   and a 6px bar showing what's left of the annual maximum. ok (green) = at or above the low line ($500 by default),
+   warn (amber) = below it.
+   <div class="tdc-benefits" data-status="ok">
+     <div class="tdc-benefits-text"><span class="tdc-benefits-left">$932</span> of $2,000 left <span class="tdc-benefits-carrier">· Delta Dental</span></div>
+     <div class="tdc-benefits-bar" style="--tdc-pct:46.6%"></div>
+   </div>
+   Compact (rows, table cells, call lists): add class tdc-benefits-compact and leave out the carrier.
+   No maximum on file: <span class="tdc-chip" data-status="alert">No ins max on file</span>. No insurance: muted "No insurance". */
+.tdc-benefits{--st:var(--tdc-ok,var(--ok,#2C7638));min-width:0}
+.tdc-benefits[data-status="warn"]{--st:var(--tdc-warn,var(--warn,#8A4B00))}
+.tdc-benefits-text{font-size:13px;line-height:1.35;color:var(--tdc-ink,var(--ink,var(--fg)))}
+.tdc-benefits-left{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:700;color:var(--st)}
+.tdc-benefits-carrier{color:var(--tdc-muted,var(--muted))}
+.tdc-benefits-bar{position:relative;height:6px;width:100%;max-width:100%;margin-top:6px;border-radius:99px;background:var(--tdc-sunk,var(--sunk));overflow:hidden}
+.tdc-benefits-bar::before{content:"";position:absolute;inset:0 auto 0 0;width:clamp(0%,var(--tdc-pct,100%),100%);border-radius:99px;background:var(--st)}
+.tdc-benefits-compact .tdc-benefits-carrier{display:none}
+.tdc-benefits-compact .tdc-benefits-bar{width:150px}
+td .tdc-benefits-compact,td.tdc-benefits-cell .tdc-benefits{display:inline-block;text-align:right}
+td .tdc-benefits-compact .tdc-benefits-bar{width:100%;min-width:90px}
+@media print{html .tdc-benefits-bar{border:1px solid #000;background:#fff!important}html .tdc-benefits-bar::before{background:#000!important}}
