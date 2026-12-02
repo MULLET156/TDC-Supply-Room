@@ -185,3 +185,53 @@ html .tdc-demo-badge:focus-visible{outline:2px solid var(--tdc-warn,var(--warn,#
 td .tdc-benefits-compact,td.tdc-benefits-cell .tdc-benefits{display:inline-block;text-align:right}
 td .tdc-benefits-compact .tdc-benefits-bar{width:100%;min-width:90px}
 @media print{html .tdc-benefits-bar{border:1px solid #000;background:#fff!important}html .tdc-benefits-bar::before{background:#000!important}}
+
+/* ---------- 12. Settings kit: status badge, settings tile, "Things need you" banner, "Which one" choice card,
+   detail rows (DESIGN.md §5 "Settings and other pages with many tabs"; Dashboard #52, design #251) ---------- */
+/* Status badge: a dot and a word. <span class="tdc-sbadge" data-status="ok">All running</span> */
+.tdc-sbadge{--sb:var(--tdc-new,var(--new,#56696E));--sbs:var(--tdc-new-soft,var(--new-soft,#E9EEEF));display:inline-flex;align-items:center;gap:6px;
+  padding:3px 10px;border-radius:999px;background:var(--sbs);color:var(--sb);font:600 12px/1.35 "Figtree",system-ui,sans-serif;white-space:nowrap;max-width:100%}
+.tdc-sbadge::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--sb)}
+.tdc-sbadge[data-status="ok"]{--sb:var(--tdc-ok,var(--ok,#2C7638));--sbs:var(--tdc-ok-soft,var(--ok-soft,#E1EFE3))}
+.tdc-sbadge[data-status="warn"]{--sb:var(--tdc-warn,var(--warn,#8A4B00));--sbs:var(--tdc-warn-soft,var(--warn-soft,#FBEAD2))}
+.tdc-sbadge[data-status="alert"]{--sb:var(--tdc-alert,var(--alert,#B3261E));--sbs:var(--tdc-alert-soft,var(--alert-soft,#F9DEDB))}
+.tdc-sbadge[data-status="info"]{--sb:var(--tdc-info,var(--info,#2F557F));--sbs:var(--tdc-info-soft,var(--info-soft,#E0E8F2))}
+/* Settings tile: a link. <a class="tdc-settile" href="…"><span class="tdc-settile-head"><svg…/>Office</span>
+   <span class="tdc-settile-desc">Name, logo, clinic days…</span><span class="tdc-sbadge" data-status="ok">Mon–Thu · Pacific</span></a> */
+.tdc-settiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.tdc-settile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:118px;box-sizing:border-box;padding:16px 18px;border-radius:12px;
+  background:var(--tdc-surface,var(--surface));border:1px solid var(--tdc-line,var(--line));color:var(--tdc-ink,var(--ink,var(--fg)));text-decoration:none}
+.tdc-settile:hover{border-color:var(--tdc-accent,var(--accent))}
+.tdc-settile:focus-visible{outline:2px solid var(--tdc-accent,var(--accent));outline-offset:2px}
+.tdc-settile-head{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.tdc-settile-head svg{width:22px;height:22px;flex:none;color:var(--tdc-muted,var(--muted))}
+.tdc-settile-desc{color:var(--tdc-muted,var(--muted));font-size:14px;flex-grow:1}
+/* "Things need you" banner: takes the colour of its most urgent item (alert over warn). Hidden when nothing needs anyone.
+   <div class="tdc-needs" data-status="alert" role="status"><svg…/><div><strong>2 things need you</strong>
+   <div class="tdc-needs-list">Claude's last test failed · No settings backup yet</div></div><a href="…">Fix the first one</a></div> */
+.tdc-needs{--nb:var(--tdc-warn,var(--warn,#8A4B00));--nbs:var(--tdc-warn-soft,var(--warn-soft,#FBEAD2));display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:14px 18px;border-radius:12px;background:var(--nbs);border:1px solid var(--nb);color:var(--tdc-ink,var(--ink,var(--fg)))}
+.tdc-needs[data-status="alert"]{--nb:var(--tdc-alert,var(--alert,#B3261E));--nbs:var(--tdc-alert-soft,var(--alert-soft,#F9DEDB))}
+.tdc-needs > svg{width:22px;height:22px;flex:none;color:var(--nb)}
+.tdc-needs > div{flex:1 1 220px;min-width:0}
+.tdc-needs-list{font-size:14px}
+.tdc-needs a{font-weight:600;color:inherit;text-decoration:underline;text-underline-offset:2px}
+/* "Which one" choice cards: real radio buttons inside labels; the chosen one has a 2px accent border.
+   <div class="tdc-choices"><label class="tdc-choice"><input type="radio" name="db" checked>
+   <span class="tdc-choice-text"><b>Your Open Dental</b><span>Real patients…</span><span class="tdc-sbadge" data-status="ok">In use</span></span></label>…</div> */
+.tdc-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px}
+.tdc-choice{position:relative;display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:12px;cursor:pointer;
+  border:1px solid var(--tdc-line,var(--line));background:var(--tdc-surface,var(--surface))}
+.tdc-choice input[type=radio]{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--tdc-accent,var(--accent))}
+.tdc-choice:has(input:checked){border:2px solid var(--tdc-accent,var(--accent));padding:15px 17px;background:var(--tdc-sunk,var(--sunk))}
+.tdc-choice:has(input:focus-visible){outline:2px solid var(--tdc-accent,var(--accent));outline-offset:3px}
+.tdc-choice:has(input:disabled){opacity:1;cursor:not-allowed}
+.tdc-choice-text{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.tdc-choice-text > b{font-size:17px}
+.tdc-choice-text > span:not(.tdc-sbadge){color:var(--tdc-muted,var(--muted));font-size:14px}
+/* Detail rows inside a card (label · value): stack on phones. <dl class="tdc-details"><div><dt>Address</dt><dd>…</dd></div>…</dl> */
+.tdc-details{margin:0}
+.tdc-details > div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--tdc-line,var(--line))}
+.tdc-details dt{color:var(--tdc-muted,var(--muted));font-size:13px;text-transform:uppercase;letter-spacing:.05em}
+.tdc-details dd{margin:0;min-width:0;overflow-wrap:anywhere}
+@media (max-width:640px){.tdc-details > div{grid-template-columns:1fr;gap:2px}}
