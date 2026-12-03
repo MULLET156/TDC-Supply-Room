@@ -228,6 +228,10 @@ td .tdc-benefits-compact .tdc-benefits-bar{width:100%;min-width:90px}
 .tdc-choice:has(input:disabled){opacity:1;cursor:not-allowed}
 .tdc-choice-text{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
 .tdc-choice-text > b{font-size:17px}
+/* Either/or choices: a small "Option 1" / "Option 2" label first (#287). <span class="tdc-choice-step">Option 1</span> */
+.tdc-choice-step{font:700 12px/1.2 "Figtree",system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--tdc-muted,var(--muted))}
+/* Inside a .tdc-form, whose labels are a grid: keep the radio beside its text (#287) */
+.tdc-form .tdc-choice{display:flex;align-items:flex-start}
 .tdc-choice-text > span:not(.tdc-sbadge){color:var(--tdc-muted,var(--muted));font-size:14px}
 /* Detail rows inside a card (label · value): stack on phones. <dl class="tdc-details"><div><dt>Address</dt><dd>…</dd></div>…</dl> */
 .tdc-details{margin:0}
