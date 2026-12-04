@@ -3,7 +3,9 @@
    Load it with <script src="tdc-shared.js" defer></script>. It needs nothing from the app.
    What it does: group headings (class "tdc-gh") get the fold arrow; tapping a heading folds or opens its group,
    and folded groups are remembered on this device. Works after every re-render (it watches the page).
-   A heading with data-nofold (e.g. Settings list page on phones) is only a heading: no arrow, no folding. */
+   A heading with data-nofold (e.g. Settings list page on phones) is only a heading: no arrow, no folding.
+   A heading with data-fold-phone starts folded on phones (640px and narrower) until it is opened there;
+   that choice is remembered like any other fold (e.g. the Daysheet's "At a glance" cards). */
 (function(){
   "use strict";
   var KEY="tdc-folds:"+location.pathname;
@@ -20,8 +22,14 @@
     while(n&&!n.classList.contains("tdc-gh")){out.push(n);n=n.nextElementSibling}
     return out;
   }
+  function phoneDefault(h){
+    return h.hasAttribute("data-fold-phone")&&!!window.matchMedia&&matchMedia("(max-width:640px)").matches;
+  }
+  function isShut(h,k){
+    return Object.prototype.hasOwnProperty.call(folds,k)?!!folds[k]:phoneDefault(h);
+  }
   function apply(h){
-    var k=label(h),shut=!!folds[k];
+    var k=label(h),shut=isShut(h,k);
     h.setAttribute("aria-expanded",shut?"false":"true");
     rowsOf(h).forEach(function(r){r.classList.toggle("tdc-gfold",shut)});
   }
@@ -42,8 +50,8 @@
     (root||document).querySelectorAll(".tdc-gh:not([data-nofold])").forEach(function(h){h.dataset.tdcGh?apply(h):prep(h)});
   }
   function toggle(h){
-    var k=label(h);
-    if(folds[k])delete folds[k];else folds[k]=1;
+    var k=label(h),shut=isShut(h,k);
+    if(shut){if(phoneDefault(h))folds[k]=0;else delete folds[k]}else folds[k]=1;
     try{localStorage.setItem(KEY,JSON.stringify(folds))}catch(e){}
     apply(h);
   }
