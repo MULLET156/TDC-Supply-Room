@@ -41,6 +41,7 @@ html .tdc-gh > :first-child > a{font:inherit!important;letter-spacing:inherit!im
 html .tdc-gh > :first-child > a:hover{text-decoration:underline!important}
 html .tdc-gh button,html .tdc-gh label,html .tdc-gh input,html .tdc-gh > :not(:first-child) a{text-transform:none!important;letter-spacing:0!important;font-stretch:normal!important}
 html .tdc-gh[data-nofold]{cursor:default!important}
+html .tdc-gh[hidden]{display:none!important} /* a module can hide a whole group (Lab, #363) */
 html .tdc-gfold{display:none!important}
 html .tdc-gsub{background:var(--sunk)!important;color:var(--ink,var(--fg))!important;font-size:13px!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important}
 html .tdc-gsub > :first-child{font-family:"Figtree",system-ui,sans-serif!important;font-size:14px!important;font-weight:700!important;letter-spacing:0!important;text-transform:none!important;color:var(--ink,var(--fg))!important}
