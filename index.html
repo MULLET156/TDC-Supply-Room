@@ -6665,7 +6665,7 @@ function loadQr(){
   if (window.qrcode) return Promise.resolve(true);
   return qrLoad ||= new Promise(res => { const s = document.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"; s.onload = () => res(!!window.qrcode); s.onerror = () => { qrLoad = null; res(false); }; document.head.appendChild(s); });
 }
-const LABEL_SITE = "https://darkorchid-wildcat-385622.hostingersite.com/";
+const LABEL_SITE = "https://supply.toledodentalcare.app/";
 function labelUrl(it){ return (window.HOSTED ? location.origin + location.pathname : LABEL_SITE) + "#item=" + encodeURIComponent(it.id); }
 function qrSvg(text){
   try { const q = qrcode(0, "M"); q.addData(text); q.make(); const n = q.getModuleCount(); let d = "";
