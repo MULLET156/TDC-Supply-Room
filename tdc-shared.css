@@ -240,3 +240,21 @@ td .tdc-benefits-compact .tdc-benefits-bar{width:100%;min-width:90px}
 .tdc-details dt{color:var(--tdc-muted,var(--muted));font-size:13px;text-transform:uppercase;letter-spacing:.05em}
 .tdc-details dd{margin:0;min-width:0;overflow-wrap:anywhere}
 @media (max-width:640px){.tdc-details > div{grid-template-columns:1fr;gap:2px}}
+/* 13. Status marks on schedule rows (DESIGN §5, #390). Only in schedule rows (Daysheet day list, appointment book).
+   <span class="tdc-marks"><span class="tdc-mark" data-status="warn" role="img" aria-label="X-rays due" title="X-rays due"><svg…/></span></span>
+   Key above the list, before the first group heading: <p class="tdc-markkey"><span><span class="tdc-mark" data-status="warn" aria-hidden="true"><svg…/></span>X-rays due</span>…</p>
+   Never data-status="alert": late, 911 and other red states keep their word chip. Printouts show the words. */
+.tdc-marks{display:inline-flex;flex-wrap:nowrap;align-items:center;gap:4px;vertical-align:middle}
+.tdc-mark{--mk:var(--tdc-new,var(--new,#56696E));--mks:var(--tdc-new-soft,var(--new-soft,#E9EEEF));display:inline-flex;flex:none;align-items:center;justify-content:center;
+  width:24px;height:24px;box-sizing:border-box;border-radius:6px;background:var(--mks);color:var(--mk)}
+.tdc-mark svg{width:16px;height:16px;flex:none}
+.tdc-mark[data-status="ok"]{--mk:var(--tdc-ok,var(--ok,#2C7638));--mks:var(--tdc-ok-soft,var(--ok-soft,#DCEFDF))}
+.tdc-mark[data-status="warn"]{--mk:var(--tdc-warn,var(--warn,#8A4B00));--mks:var(--tdc-warn-soft,var(--warn-soft,#FBEAD2))}
+.tdc-mark[data-status="info"]{--mk:var(--tdc-info,var(--info,#2F557F));--mks:var(--tdc-info-soft,var(--info-soft,#E0E8F2))}
+.tdc-mark[data-status="accent"]{--mk:var(--tdc-accent-ink,var(--tdc-accent,var(--accent)));--mks:var(--tdc-accent-soft,var(--accent-soft,#E9EEEF))}
+.tdc-markkey{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:4px 0 10px;font-size:13px;line-height:1.3;color:var(--tdc-muted,var(--muted))}
+.tdc-markkey > span{display:inline-flex;align-items:center;gap:6px}
+html .tdc-markkey.tdc-markkey.tdc-markkey{border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:0!important} /* never a group card edge */
+@media (pointer:coarse){.tdc-mark{width:26px;height:26px}.tdc-mark svg{width:18px;height:18px}}
+@media print{.tdc-markkey{display:none}.tdc-mark{width:auto;height:auto;padding:0 4px;background:none;border:1px solid currentColor;font-size:11px}
+  .tdc-mark svg{display:none}.tdc-mark::after{content:attr(aria-label)}}
