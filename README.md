@@ -4,6 +4,14 @@ Supply inventory for Toledo Dental Care: counts, reorder points (desired reserve
 
 New products can be added from a supplier's product link: the server reads the page and Claude (through an Anthropic API key) fills in the name, SKU, price, package size, description and photo. A connector lets Claude (claude.ai or the Claude apps) look up and update the inventory directly.
 
+## Address
+
+Staff open **https://supply.toledodentalcare.app**. The old Hostinger address (`darkorchid-wildcat-385622.hostingersite.com`) shows the same app and the same data and keeps working, so the Claude connector, paired Price Helper extensions and the Dashboard tiles don't need to change.
+
+How it's set up: in Cloudflare (toledodentalcare.app → DNS) there is a CNAME record `supply` → `supply.toledodentalcare.app.cdn.hstgr.net`, **DNS only** (grey cloud; orange would stop Hostinger issuing the https certificate). In Hostinger, `supply.toledodentalcare.app` is a parked (alias) domain of the website, and Hostinger issues and renews its certificate.
+
+Good to know: sign-ins are per address, so each device signs in once on the new address. Shelf-label QR codes use the address the label was printed from; both addresses open the product.
+
 ## Files
 
 | File | What it is |
