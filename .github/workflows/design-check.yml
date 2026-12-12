@@ -1,7 +1,7 @@
-# Design check (TDC-Office-Plan DESIGN.md §9): the shared files must match TDC-Office-Plan,
+# Design check (dental-office-suite plan/DESIGN.md §9): the shared files must match dental-office-suite plan/brand,
 # and the app must not load fonts from an outside site.
 # If it fails: copy brand/tdc-shared.css and brand/tdc-shared.js from
-# https://github.com/MULLET156/tdc-office-plan into this repo (next to index.html). Never edit them here.
+# https://github.com/MULLET156/dental-office-suite (folder plan/brand) into this repo (next to index.html). Never edit them here.
 name: Design check
 on:
   pull_request:
@@ -15,21 +15,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Shared files match TDC-Office-Plan
+      - name: Shared files match dental-office-suite plan/brand
         run: |
           set -e
-          base=https://raw.githubusercontent.com/MULLET156/tdc-office-plan/main/brand
+          base=https://raw.githubusercontent.com/MULLET156/dental-office-suite/main/plan/brand
           bad=0
           for f in tdc-shared.css tdc-shared.js; do
             curl -fsSL "$base/$f" -o "/tmp/$f"
             if ! cmp -s "$f" "/tmp/$f"; then
-              echo "::error file=$f::$f differs from TDC-Office-Plan brand/$f. Copy it from TDC-Office-Plan; don't edit it here."
+              echo "::error file=$f::$f differs from dental-office-suite plan/brand/$f. Copy it from dental-office-suite plan/brand; don't edit it here."
               diff -u "/tmp/$f" "$f" | head -40 || true
               bad=1
             fi
           done
           for f in figtree.woff2 archivo.woff2 jetbrains-mono.woff2; do
-            [ -s "fonts/$f" ] || { echo "::error::fonts/$f is missing (copy it from TDC-Office-Plan brand/fonts/)"; bad=1; }
+            [ -s "fonts/$f" ] || { echo "::error::fonts/$f is missing (copy it from dental-office-suite plan/brand/fonts/)"; bad=1; }
           done
           exit $bad
       - name: No outside fonts, shared files linked
