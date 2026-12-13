@@ -192,6 +192,7 @@ function save_raw(PDO $pdo, string $col, string $id, array $d): int {
     return $rev;
 }
 function save(PDO $pdo, string $col, string $id, array $d): int {
+    if ($col === 'supinfo') $d = keep_supplier_password($pdo, $id, $d);
     if ($pdo->inTransaction()) return save_raw($pdo, $col, $id, $d);
     $pdo->beginTransaction();
     try { $rev = save_raw($pdo, $col, $id, $d); $pdo->commit(); return $rev; }
@@ -211,10 +212,34 @@ function all_docs(PDO $pdo, string $col): array {
     return $res;
 }
 
+/* ---------- supplier website passwords ----------
+ * Saved with each supplier's details (supinfo), but never sent out with them: pages get
+ * pwSet (true) and pwEnd (the last 2 characters). The whole password is only sent by
+ * supplier_password(), when someone taps Show or Copy in Setup. */
+function for_page(string $col, array $d): array {
+    if ($col !== 'supinfo' || !array_key_exists('password', $d)) return $d;
+    $pw = (string)$d['password']; unset($d['password']);
+    if ($pw !== '') { $d['pwSet'] = true; $d['pwEnd'] = mb_substr($pw, -2); }
+    return $d;
+}
+/* A save without a password field keeps the saved password (pages never have it to send back). */
+function keep_supplier_password(PDO $pdo, string $id, array $d): array {
+    unset($d['pwSet'], $d['pwEnd']);
+    if (!array_key_exists('password', $d)) {
+        $old = load($pdo, 'supinfo', $id);
+        if ($old !== null && (string)($old['password'] ?? '') !== '') $d['password'] = (string)$old['password'];
+    }
+    return $d;
+}
+function supplier_password(PDO $pdo, string $id): string {
+    $d = load($pdo, 'supinfo', $id);
+    return (string)($d['password'] ?? '');
+}
+
 function read_get(PDO $pdo, array $r): array {
     $col = col_ok($r['col'] ?? null); $id = id_ok($r['id'] ?? null);
     $d = load($pdo, $col, $id);
-    return ['exists' => $d !== null, 'data' => $d === null ? null : (object)$d];
+    return ['exists' => $d !== null, 'data' => $d === null ? null : (object)for_page($col, $d)];
 }
 function read_query(PDO $pdo, array $r): array {
     $col = col_ok($r['col'] ?? null);
@@ -236,7 +261,7 @@ function read_query(PDO $pdo, array $r): array {
     $sql .= ' LIMIT ' . $lim;
     $st = $pdo->prepare($sql); $st->execute($args);
     $docs = [];
-    foreach ($st->fetchAll() as $row) $docs[] = ['id' => $row['id'], 'data' => (object)(json_decode($row['data'], true) ?: [])];
+    foreach ($st->fetchAll() as $row) $docs[] = ['id' => $row['id'], 'data' => (object)for_page($col, json_decode($row['data'], true) ?: [])];
     return ['docs' => $docs];
 }
 

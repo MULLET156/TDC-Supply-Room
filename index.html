@@ -8005,6 +8005,7 @@ async function renameSub(cat, from, to){
   logIt("Setup", null, to ? `${cat} subcategory "${from}" renamed to "${to}" on ${ok} product${ok!==1?"s":""}` : `${cat} subcategory "${from}" removed from ${ok} product${ok!==1?"s":""}`);
   sync("ok", "Saved"); toast(to ? `Updated ${ok} product${ok!==1?"s":""}` : "Subcategory removed"); document.activeElement?.blur(); render();
 }
+let shownPw = {}, shownPwT = null;   // a supplier password shown in Setup stays visible for 60 seconds, then hides again
 function supDetail(name){
   const inf = infoOf(name), id = supSlug(name);
   return `<div class="supdet" data-info="${esc(name)}"><div class="fields">
@@ -8013,8 +8014,8 @@ function supDetail(name){
     <div class="f full"><span class="flabel">Logo</span><div class="logorow">${inf.logo ? supLogo(name, "big") : `<span class="nologo">No logo yet</span>`}${window.HOSTED ? `<button type="button" class="btn" data-getlogo="${esc(name)}">${ic("image")}Get logo</button>` : ""}<label class="btn filebtn">${ic("upload")}Upload<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-uplogo="${esc(name)}"></label>${inf.logo ? `<button type="button" class="btn" data-rmlogo="${esc(name)}">${ic("trash")}Remove</button>` : ""}</div><div class="logopick" hidden></div></div>
     <div class="f full"><label for="io-${id}">Order history page</label><input id="io-${id}" data-inf="orders" type="url" value="${esc(inf.orders)}" placeholder="https://… (Claude finds it if left empty)" autocomplete="off"></div>
     <div class="f"><label for="iu-${id}">Login username</label><div class="pwrow"><input id="iu-${id}" data-inf="username" value="${esc(inf.username)}" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn cpy" data-copy="iu-${id}">Copy</button></div></div>
-    <div class="f"><label for="ip-${id}">Login password</label><div class="pwrow"><input id="ip-${id}" data-inf="password" type="password" value="${esc(inf.password)}" autocomplete="new-password" spellcheck="false"><button type="button" class="btn cpy" data-copy="ip-${id}">Copy</button></div>
-      <label class="showpw"><input type="checkbox" data-showpw="ip-${id}"> Show password</label></div>
+    <div class="f"><label for="ip-${id}">Login password</label><div class="pwrow"><input id="ip-${id}" data-inf="password" data-pwsup="${esc(name)}" type="${shownPw[name] ? "text" : "password"}" value="${HOSTED ? esc(shownPw[name] || "") : esc(inf.password || "")}" placeholder="${inf.pwSet ? `Saved, ends in ${esc(inf.pwEnd || "")}` : "Not saved yet"}" autocomplete="new-password" spellcheck="false"><button type="button" class="btn cpy" data-copy="ip-${id}">Copy</button></div>
+      <label class="showpw"><input type="checkbox" data-showpw="ip-${id}"${shownPw[name] ? " checked" : ""}> Show password</label></div>
   </div><label class="hbrand">House brand <input type="text" data-hbrand="${esc(name)}" value="${esc(houseBrand(name))}" placeholder="e.g. ${esc(name.split(" ")[0])}" maxlength="40"> <span class="hint">(its own-label products, for Spending › Substitutes)</span></label><label class="showpw cartopt"><input type="checkbox" data-nocmp="${esc(name)}" ${noCompareSup(name) ? "checked" : ""}> No price comparison on products bought from this supplier <span class="hint">(manufacturers and products sold only here)</span></label>${window.HOSTED ? "" : `<label class="showpw cartopt"><input type="checkbox" data-cartopt="${esc(name)}" ${cartOn(name) ? "checked" : ""}> Show the Add to cart icon on the Order list</label>`}${inf.website ? `<a class="hint" href="${esc(webHref(inf.website))}" target="_blank" rel="noopener">Open ${esc(name)} website ↗</a>` : ""}
   ${supSiteBlock(name)}
   <span class="lockline">Only people this page is shared with as Contributor or above can see these. Changes save when you leave a field.</span></div>`;
@@ -8602,9 +8603,34 @@ function wireSetup(){
   };
   wireDrag();
   document.querySelectorAll("[data-det]").forEach(b => b.onclick = () => { const k = keyOf(b.dataset.det); openSups.has(k) ? openSups.delete(k) : openSups.add(k); b.blur(); render(); });
-  document.querySelectorAll("[data-showpw]").forEach(c => c.onchange = () => { const i = document.getElementById(c.dataset.showpw); if (i) i.type = c.checked ? "text" : "password"; });
-  document.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => {
-    const i = document.getElementById(b.dataset.copy); if (!i || !i.value) return;
+  /* Supplier passwords aren't sent with the page: Show and Copy fetch one when asked, and the log says who. */
+  async function supPw(i){
+    if (!HOSTED || i.value || !i.dataset.pwsup) return i.value;
+    const name = i.dataset.pwsup;
+    if (!(supInfo[supSlug(name)] || {}).pwSet) return "";
+    if (!needMe()) return "";
+    try { const j = await TDC.call("suppw", { id: supSlug(name) }); logIt("Setup", null, `Looked at the ${name} login password`); return j.password || ""; }
+    catch(e) { toast(dbErr(e)); return ""; }
+  }
+  document.querySelectorAll("[data-showpw]").forEach(c => c.onchange = async () => {
+    const i = document.getElementById(c.dataset.showpw); if (!i) return;
+    const name = i.dataset.pwsup;
+    if (!HOSTED || !name) { i.type = c.checked ? "text" : "password"; return; }
+    if (!c.checked) { delete shownPw[name]; render(); return; }
+    if (i.value) { i.type = "text"; return; }   // a new password being typed
+    const v = await supPw(i);
+    if (!v) { c.checked = false; return; }
+    shownPw[name] = v; clearTimeout(shownPwT); shownPwT = setTimeout(() => { shownPw = {}; render(); }, 60000);
+    render();
+  });
+  document.querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+    const i = document.getElementById(b.dataset.copy); if (!i) return;
+    if (!i.value && i.dataset.pwsup) {
+      const v = await supPw(i); if (!v) return;
+      try { await navigator.clipboard.writeText(v); toast("Copied"); } catch { i.value = v; i.type = "text"; i.select(); toast("Select and copy it"); }
+      return;
+    }
+    if (!i.value) return;
     try { navigator.clipboard.writeText(i.value).then(() => toast("Copied"), () => { i.type = "text"; i.select(); toast("Select and copy it"); }); } catch { i.select(); }
   });
   document.querySelectorAll("[data-inf]").forEach(inp => {
@@ -8612,6 +8638,7 @@ function wireSetup(){
     inp.onchange = async () => {
       if (!needMe()) { render(); return; }
       const name = inp.closest("[data-info]").dataset.info, f = inp.dataset.inf, v = f === "password" ? inp.value : clean(inp.value);
+    if (f === "password") delete shownPw[name];
       const id = supSlug(name);
       try {
         await db.doc("supinfo/" + id).set({ ...(supInfo[id] || {}), key: keyOf(name), [f]: v, updatedAt: Date.now(), updatedBy: me() });

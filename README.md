@@ -148,7 +148,7 @@ Everything lives in one MySQL database on Hostinger (SQLite when testing on a co
 | `log` | The activity log: who (staff initials) changed what, and when. |
 | `counts` | Count sessions: when, who, which products were counted. |
 | `reps` | Supplier reps: name, phone, email, notes. |
-| `supinfo` | Per-supplier details: website, order history page, account number, and the supplier website username and password typed in Setup (saved as typed, readable by anyone signed in), plus "skip in Compare" and similar switches. |
+| `supinfo` | Per-supplier details: website, order history page, account number, and the supplier website username and password typed in Setup, plus "skip in Compare" and similar switches. |
 | `settings` | Office setup: staff initials, categories, storage locations, supplier order, label printer type, rules (price check schedule, Compare stores), colours. |
 
 **Other tables:**
@@ -161,13 +161,15 @@ Everything lives in one MySQL database on Hostinger (SQLite when testing on a co
 | `sr_secrets` | API keys pasted in **Setup → Data collection** (AI and web search services). The page only ever sees whether a key is set and its last 4 characters. |
 | `sr_meta` | A change counter, so open devices know when to refresh. |
 
+**Supplier website passwords** are stored on the server and are **not** sent to devices with the rest of the data: Setup shows only "Saved, ends in 77". **Show password** or **Copy** fetches one password at a time, it hides again after 60 seconds, and the Activity log records who looked ("Looked at the Henry Schein login password"). They are not in backup files either (see Backups).
+
 **Kept outside the database:** `config.php` on the server (never in Git) holds the office password, the database login, the connector key, the Dashboard tile key and any API keys put there. **On each device** the browser remembers only small preferences (light or dark, sound, Group by choice, the staff member's initials).
 
 When the Supply Room later becomes a TDC Office module (dental-office-suite `plan/PLAN.md`, phase 6), the data moves once, by an export and import; `data.php` is the part that gets replaced.
 
 ## Backups
 
-Use **Setup → Backup & import → Full backup (.json)** regularly (for example monthly) and keep the file somewhere safe: it includes supplier logins. Hostinger's own backups (**Files → Backups**) also cover the database.
+Use **Setup → Backup & import → Full backup (.json)** regularly (for example monthly) and keep the file somewhere safe. It has no supplier website passwords: restoring it on this site keeps the saved ones; on a brand-new site, type them again in Setup › Suppliers. Hostinger's own backups (**Files → Backups**) also cover the database.
 
 ## Security notes
 
