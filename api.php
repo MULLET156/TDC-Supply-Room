@@ -410,8 +410,14 @@ try {
             // Every document in one collection (full backup, export and clean-up; the normal reads stop at 2,000).
             $col = col_ok($req['col'] ?? null);
             $docs = [];
-            foreach (all_docs($pdo, $col) as $id => $d) $docs[] = ['id' => (string)$id, 'data' => $d];
+            foreach (all_docs($pdo, $col) as $id => $d) $docs[] = ['id' => (string)$id, 'data' => for_page($col, $d)];
             out(200, ['ok' => true, 'docs' => $docs]);
+        }
+
+        case 'suppw': {
+            // One supplier's website password, for Show or Copy in Setup › Suppliers (the page logs who asked).
+            $id = id_ok($req['id'] ?? null);
+            out(200, ['ok' => true, 'password' => supplier_password($pdo, $id)]);
         }
 
         case 'readdoc': {
