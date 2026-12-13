@@ -12,6 +12,14 @@ How it's set up: in Cloudflare (toledodentalcare.app → DNS) there is a CNAME r
 
 Good to know: sign-ins are per address, so each device signs in once on the new address. Shelf-label QR codes use the address the label was printed from; both addresses open the product.
 
+## Dashboard tiles
+
+The Dental Office Suite's Dashboard can show two Supply Room tiles, **To order** and **Waiting to arrive** (counts only, no names).
+1. In the Supply Room: **Setup › Office › Dashboard tiles** → **Turn on**, then **Copy code**.
+2. In the Dashboard: **Settings → Other apps → Supply Room**: address `https://supply.toledodentalcare.app`, paste the tile code, Save.
+
+**Turn off** there stops the tiles at once; **New code** replaces the old one (paste the new one in the Dashboard).
+
 ## Files
 
 | File | What it is |
@@ -20,6 +28,9 @@ Good to know: sign-ins are per address, so each device signs in once on the new 
 | `api.php` | Saves and loads data for the page, handles the office password, stores photos, reads product links and asks Claude. |
 | `blob.php` | Shows saved product photos (signed-in devices only). |
 | `mcp.php` | The connector for Claude (Model Context Protocol). |
+| `ext.php` | Where the Price Helper extension sends the prices it reads. |
+| `tiles.php` | The two Dashboard tiles (`/tdc/tiles/to-order` and `/tdc/tiles/waiting`). |
+| `sites.php` | Supplier-specific rules for reading product pages. |
 | `lib.php` | Code shared by the files above (reading product pages, asking the AI, price rules). |
 | `data.php` | **Every database read and write, in one place.** Creates the tables on first use. No other file talks to the database. |
 | `config.sample.php` | Template for `config.php`, which holds the passwords and keys. `config.php` is never committed. |
@@ -152,7 +163,7 @@ Everything lives in one MySQL database on Hostinger (SQLite when testing on a co
 
 **Kept outside the database:** `config.php` on the server (never in Git) holds the office password, the database login, the connector key, the Dashboard tile key and any API keys put there. **On each device** the browser remembers only small preferences (light or dark, sound, Group by choice, the staff member's initials).
 
-When the Supply Room later becomes a TDC Office module (TDC-Office-Plan PLAN.md, phase 6), the data moves once, by an export and import; `data.php` is the part that gets replaced.
+When the Supply Room later becomes a TDC Office module (dental-office-suite `plan/PLAN.md`, phase 6), the data moves once, by an export and import; `data.php` is the part that gets replaced.
 
 ## Backups
 
