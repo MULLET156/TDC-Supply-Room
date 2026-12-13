@@ -1,5 +1,5 @@
 <?php
-/* Tiles for the TDC Dental Dashboard (TDC-Office-Plan CONTRACT.md §5b).
+/* Tiles for the TDC Dental Dashboard (dental-office-suite plan/CONTRACT.md §5b).
  *   GET /tdc/tiles/to-order   products at or below their reorder point (the Order list)
  *   GET /tdc/tiles/waiting    products ordered and not yet received (On the way)
  * Only the Dashboard's server calls this, with "Authorization: Bearer <TILE_TOKEN>". TILE_TOKEN is made in

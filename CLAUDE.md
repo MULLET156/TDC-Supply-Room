@@ -1,6 +1,6 @@
 # For agents working on the TDC Supply Room
 
-This app is part of Toledo Dental Care's office apps and shares one look with the Lab Tracker, Supply Room, Maintenance Tracker and the TDC Office suite.
+This app is part of Toledo Dental Care's office apps and shares one look with the Lab Tracker, Office Tasks (was Maintenance Tracker) and the Dental Office Suite. It stays a standalone app on Hostinger until phase 6 in `plan/PLAN.md`; the plan lives in MULLET156/dental-office-suite (`plan/`), and `sync` means `plan/prompts/0-sync.md` there.
 
 ## Design rules (read first)
 
@@ -15,7 +15,7 @@ This app is part of Toledo Dental Care's office apps and shares one look with th
 
 - The real site is https://supply.toledodentalcare.app (DNS at Cloudflare: a DNS-only CNAME to `supply.toledodentalcare.app.cdn.hstgr.net`; on Hostinger it's a parked domain of the site). The old address https://darkorchid-wildcat-385622.hostingersite.com still works and is what the Claude connector and paired extensions use. **Merging to `main` deploys it live**, and staff use it during clinic hours (Mon–Wed 8–5, Thu 8–2).
 - Work on a short branch and open a pull request. Pull the latest `main` and check open PRs first so newer work isn't overwritten.
-- **Merge as you go** (Ryan, 2026-11-16): merge your own PR as soon as your checks pass; don't wait for Ryan. Right after each merge, open the live site and check what you changed. If anything broke, revert the PR at once. Contract changes (TDC-Office-Plan CONTRACT.md) still need Ryan's OK first.
+- **Merge as you go** (Ryan, 2026-11-16): merge your own PR as soon as your checks pass; don't wait for Ryan. Right after each merge, open the live site and check what you changed. If anything broke, revert the PR at once. Contract changes (`plan/CONTRACT.md` in dental-office-suite) still need Ryan's OK first.
 - Keep the Claude connector (`mcp.php`: search_items, set_count, record_price, price_history and the rest) working whenever you change the app.
 - Test locally before a PR: copy `config.sample.php` to `config.php`, set `DB_DRIVER` to `sqlite`, run `php -S 127.0.0.1:8000` in this folder, and use made-up data only.
 - No patient data, passwords or keys in code, commits, issues, PRs or screenshots.
