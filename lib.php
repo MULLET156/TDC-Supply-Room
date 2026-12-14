@@ -485,7 +485,7 @@ function fetch_image(string $url, string $referer = '', ?string &$why = null): ?
         elseif ($mime === 'image/avif' && function_exists('imagecreatefromavif')) {
             $tmp = tempnam(sys_get_temp_dir(), 'av'); file_put_contents($tmp, $r['body']);
             $gd = @imagecreatefromavif($tmp); @unlink($tmp);
-            if ($gd) { ob_start(); imagejpeg($gd, null, 88); $r['body'] = (string)ob_get_clean(); imagedestroy($gd); $mime = 'image/jpeg'; }
+            if ($gd) { $w = imagesx($gd); $hh = imagesy($gd); $bg = imagecreatetruecolor($w, $hh); imagefill($bg, 0, 0, imagecolorallocate($bg, 255, 255, 255)); imagecopy($bg, $gd, 0, 0, 0, 0, $w, $hh); imagedestroy($gd); $gd = $bg; ob_start(); imagejpeg($gd, null, 88); $r['body'] = (string)ob_get_clean(); imagedestroy($gd); $mime = 'image/jpeg'; }
         }
     }
     if (!in_array($mime, IMG_TYPES, true)) { $why = 'not a picture (' . ($mime ?: 'unknown') . ')'; return null; }
