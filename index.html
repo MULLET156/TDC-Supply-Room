@@ -5682,7 +5682,8 @@ async function shrink(file){
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, 1200 / Math.max(bmp.width, bmp.height));
     const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);   // see-through PNG/WebP areas become white, not black, in the JPEG
+    g.drawImage(bmp, 0, 0, c.width, c.height);
     const b = await new Promise(r => c.toBlob(r, "image/jpeg", 0.82));
     if (b) return b;
   } catch {}
@@ -7176,7 +7177,8 @@ async function docPrep(file){
     const bmp = await createImageBitmap(file);
     const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
     const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);   // see-through PNG/WebP areas become white, not black, in the JPEG
+    g.drawImage(bmp, 0, 0, c.width, c.height);
     blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.86)) || file;
   } catch {}
   if (!/^image\/(jpeg|png|webp|gif)$/.test(blob.type)) throw new Error(`${file.name || "That picture"} couldn't be read. Try a JPEG or PNG.`);
