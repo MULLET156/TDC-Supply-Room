@@ -2047,7 +2047,7 @@ table.subt small{display:block;color:var(--muted);font-size:12px}
 table.subt .sb a{font-weight:600;color:var(--fg)}table.subt .sb .subtog{font-size:12.5px;display:inline-block;margin-top:2px}
 table.subt .su{white-space:nowrap}table.subt .su .lo{color:var(--ok);font-size:12px}table.subt .su .hi{color:var(--warn);font-size:12px}
 table.subt .ss{white-space:nowrap}table.subt .ss b{font-family:var(--f-mono);color:var(--ok)}
-table.subt .sa{width:1%;white-space:nowrap}
+table.subt .sa{width:1%;white-space:nowrap}table.subt .sa .btn+.btn,table.cmp td.ca .btn+.btn{margin-left:4px}
 table.subt .mono{font-family:var(--f-mono)}
 table.subt tr.open > *{background:var(--sunk)}
 table.subt tr.subexp > td{background:var(--sunk);border-top:0;padding:4px 12px 12px}
@@ -3891,7 +3891,7 @@ function histHtml(){
 }
 /* ---------- Spending: what was ordered, from the prices saved with each order ---------- */
 const cmpSel = new Set(); let cmpQ = "";
-let spendOrders = null, spendLoading = false, spendPer = "12m", spendCat = "", spendSup = "", spendMode = "spend", spendKeep = false, cmpShow = "need", cmpNoMpn = false, cmpCheaper = false, cmpWhy = false, showArch = (() => { try { return !!localStorage.getItem("tdc.showArch"); } catch { return false; } })();
+let spendOrders = null, spendLoading = false, spendPer = "12m", spendCat = "", spendSup = "", spendMode = "spend", spendKeep = false, cmpShow = "need", cmpNoMpn = false, cmpCheaper = false, cmpWhy = false, cmpShowSkip = false, showArch = (() => { try { return !!localStorage.getItem("tdc.showArch"); } catch { return false; } })();
 const spendTabs = () => `<div class="sptabs" role="tablist"><button type="button" role="tab" class="${spendMode === "spend" ? "on" : ""}" data-spmode="spend" aria-selected="${spendMode === "spend"}">${ic("dollar")}Spending</button><button type="button" role="tab" class="${spendMode === "compare" ? "on" : ""}" data-spmode="compare" aria-selected="${spendMode === "compare"}">${ic("trend")}Compare prices</button><button type="button" role="tab" class="${spendMode === "subs" ? "on" : ""}" data-spmode="subs" aria-selected="${spendMode === "subs"}">${ic("swap")}Substitutes</button></div>`;
 async function loadSpend(){
   if (spendLoading) return; spendLoading = true;
@@ -3956,6 +3956,7 @@ function cmpRows(){
   const sups = compareSups();
   let list = (cmpShow === "need" ? items.filter(i => i.need) : cmpShow === "priced" ? items.filter(i => sups.filter(s => offerAt(i, s)).length >= 2) : items.slice()).filter(compareable);
   const cheaperOnly = cmpCheaper;
+  if (!cmpShowSkip) list = list.filter(i => !cmpSkipOf(i));
   const q = keyOf(cmpQ || ""); if (q) list = list.filter(i => keyOf([i.name, i.sku, i.mfr, i.supplier].join(" ")).includes(q));
   /* products with no MPN can't be matched elsewhere, so they're hidden unless asked for (or searched for by name) */
   else if (!cmpNoMpn) list = list.filter(i => clean(i.mfr) || ["typed", "list", "invoice"].some(k => (i.offers || []).some(o => o && o.kind === k && keyOf(o.src) !== keyOf(i.supplier))));
@@ -4002,6 +4003,20 @@ function cmpCards(rows, sups, cell){
 }
 let cmpBusy = null, cmpOpen = new Set();   /* Compare prices cards start condensed; these are opened */ /* { stop, label } while a run is going */
 /* Compare prices: one row per product, one column per supplier (Ryan picked this layout, 2026-12-15) */
+/* "Not now": a saving you passed on stays hidden for about 6 months, then comes back only after a fresh price check
+   ("wait" = still hidden; "due" = time's up but the prices are older than that, so the next update or search includes it) */
+const SKIP_MS = 182 * 864e5;
+const skipState = (it, f, freshAt) => { const s = it?.[f]; if (!s?.until) return ""; if (Date.now() < s.until) return "wait"; return (freshAt || 0) < s.until ? "due" : ""; };
+const newestOffer = it => Math.max(0, ...offersFor(it).map(o => Number(o.at) || 0));
+const cmpSkipOf = it => skipState(it, "cmpSkip", newestOffer(it)), subSkipOf = it => skipState(it, "subSkip", it.subs?.at);
+async function notNow(it, f, what){
+  if (!needMe()) return;
+  const until = Date.now() + SKIP_MS, prev = it[f] ?? null;
+  try { await write(it.id, { [f]: { until, at: Date.now(), by: me() } }); it[f] = { until };
+    logIt("Not now", it, `${what}: hidden until ${new Date(until).toLocaleDateString([], { month: "short", year: "numeric" })}, then checked again`);
+    render(); toastAct(`${it.name}: hidden for 6 months. It comes back after a fresh price check.`, "Undo", async () => { try { await write(it.id, { [f]: prev }); it[f] = prev; render(); } catch(e) { toast(dbErr(e)); } });
+  } catch(e) { toast(dbErr(e)); }
+}
 const supShort = s => ({ "safco dental supply": "Safco", "darby dental": "Darby", "frontier dental": "Frontier", "henry schein": "Henry Schein" })[keyOf(s)] || s;
 function compareHtml(){
   const sups = compareSups(), rows = cmpRows();
@@ -4010,7 +4025,7 @@ function compareHtml(){
   const base = cmpShow === "need" ? items.filter(i => i.need) : items;
   const offSup = base.filter(i => !compareable(i)), noMpn = base.filter(i => compareable(i) && !clean(i.mfr));
   const offNames = [...new Set(offSup.map(i => i.supplier).filter(Boolean))];
-  const shown = cmpNoMpn ? base.length - offSup.length : base.length - offSup.length - noMpn.length;
+  const skipped = base.filter(i => compareable(i) && cmpSkipOf(i)), due = skipped.filter(i => cmpSkipOf(i) === "due");
   const cell = (r, c) => {
     const o = c.o, it = r.it, k = keyOf(c.s);
     if (!o || !(Number(o.price) > 0)) {
@@ -4030,7 +4045,7 @@ function compareHtml(){
         <small>${ext ? `${esc(it.supplier || "No supplier")} <b class="mono">${esc(money(r.cur.p))}</b> · ` : ""}${it.need ? `order ${fmtQ(q)} · ` : ""}${clean(it.mfr) ? `MPN ${esc(it.mfr)}` : `<span class="nompn">No MPN</span>`}</small></th>
       ${r.cells.map(c => cell(r, c)).join("")}
       <td class="cs">${r.save > 0.004 ? `<b>${esc(money(r.save))}</b><small>${it.need ? `on ${fmtQ(q)}` : "each"}</small>` : r.comparable ? `<small>best</small>` : ""}</td>
-      <td class="ca">${!readOnly && r.save > 0.004 && r.best?.o?.url ? `<button type="button" class="btn sm${r.save >= 5 ? " pri" : ""}" data-cmpsw="${esc(it.id)}" data-sup="${esc(r.best.s)}" title="Buy from ${esc(r.best.s)} from now on">Switch</button>` : ""}</td>
+      <td class="ca">${!readOnly && cmpSkipOf(it) ? `<button type="button" class="btn sm ghost" data-cmpunskip="${esc(it.id)}">Show again</button>` : !readOnly && r.save > 0.004 ? `${r.best?.o?.url ? `<button type="button" class="btn sm${r.save >= 5 ? " pri" : ""}" data-cmpsw="${esc(it.id)}" data-sup="${esc(r.best.s)}" title="Buy from ${esc(r.best.s)} from now on">Switch</button>` : ""}<button type="button" class="btn sm ghost" data-cmpskip="${esc(it.id)}" title="Keep buying where you do now. Hidden for 6 months, then checked again.">Not now</button>` : ""}</td>
     </tr>`; };
   const seg = (v, label, n) => `<button type="button" data-cmpshow="${v}" aria-pressed="${v === "cheaper" ? cmpCheaper : !cmpCheaper && cmpShow === v}">${label}${n != null ? ` <span class="n">${n}</span>` : ""}</button>`;
   const sel = cmpSel.size, n = sel || Math.min(rows.length, 40);
@@ -4040,10 +4055,11 @@ function compareHtml(){
       ${totalSave > 0.004 ? `<span class="cmpsave">Could save <b>${esc(money(totalSave))}</b></span>` : ""}
       ${readOnly || !window.TDC?.mpnSearch ? "" : `<button type="button" class="btn pri" id="cmpRefresh" title="Find each supplier's page for the ${sel ? "ticked" : "shown"} products (once) and read today's prices. Henry Schein is skipped: Claude reads your HS prices while you're signed in.">${ic("refresh")}Update prices (${n})</button>`}
     </div>
-    <div class="cmpwhy"><span>${keyOf(cmpQ || "") ? `${rows.length} found` : `<b>${rows.length}</b> of ${base.length} ${cmpShow === "need" ? "on the Order list" : "products"} compared`}</span>${offSup.length || (noMpn.length && !cmpNoMpn) ? ` · <button type="button" class="linkbtn" id="cmpWhyTog" aria-expanded="${cmpWhy}">why not the other ${base.length - rows.length}?</button>` : ""}</div>
+    <div class="cmpwhy"><span>${keyOf(cmpQ || "") ? `${rows.length} found` : `<b>${rows.length}</b> of ${base.length} ${cmpShow === "need" ? "on the Order list" : "products"} compared`}</span>${offSup.length || (noMpn.length && !cmpNoMpn) || skipped.length ? ` · <button type="button" class="linkbtn" id="cmpWhyTog" aria-expanded="${cmpWhy}">why not the other ${base.length - rows.length}?</button>` : ""}</div>
     ${cmpWhy ? `<div class="cmpwhybox">
       ${offSup.length ? `<p><b>${offSup.length}</b> come from suppliers you don't compare: ${offNames.slice(0, 8).map(esc).join(", ")}${offNames.length > 8 ? "…" : ""}. They sell their own products. Turn comparing on for one in Setup › Suppliers.</p>` : ""}
       ${noMpn.length ? `<p><b>${noMpn.length}</b> have no MPN (manufacturer part number), so other suppliers can't be matched: ${noMpn.slice(0, 4).map(i => esc(i.name)).join(", ")}${noMpn.length > 4 ? "…" : ""}. <label class="cmpnm"><input type="checkbox" id="cmpNoMpn" ${cmpNoMpn ? "checked" : ""}> Show them anyway</label>${readOnly || !window.TDC?.mpnSearch ? "" : ` <button type="button" class="btn sm" id="cmpMpn">Find their MPNs</button>`}</p>` : ""}
+      ${skipped.length ? `<p><b>${skipped.length}</b> you chose <i>Not now</i> for. Each comes back about 6 months later, after a fresh price check${due.length ? ` (${due.length} due: the next Update prices checks ${due.length === 1 ? "it" : "them"})` : ""}. <label class="cmpnm"><input type="checkbox" id="cmpShowSkip" ${cmpShowSkip ? "checked" : ""}> Show them</label></p>` : ""}
       ${cmpCheaper ? `<p>Cheaper only is on: products that are already at their best price are hidden.</p>` : ""}
     </div>` : ""}
     ${readOnly ? "" : `<div class="cmpmore">${window.TDC?.mpnSearch ? `<button type="button" class="btn sm" id="cmpWeb" ${sel ? "" : "disabled"} title="Tick products, then search the whole web for the same part number">${ic("globe")}Search the web${sel ? ` (${sel})` : ""}</button>` : ""}${(() => { const k = cmpSwitchable().length; return `<button type="button" class="btn sm${k ? " pri" : ""}" id="cmpSwAll" ${k ? "" : "disabled"} title="Switch each ticked product that's cheaper elsewhere to its cheapest supplier, in one step">${ic("swap")}Switch ticked to cheapest${k ? ` (${k})` : ""}</button>`; })()}<button type="button" class="btn sm" id="cmpImport">${ic("upload")}Import price list</button><button type="button" class="btn sm ghost" id="cmpCols">Suppliers…</button>
@@ -4124,7 +4140,10 @@ function wireCompare(){
   $("#cmpSwAll") && ($("#cmpSwAll").onclick = cmpSwitchAll);
   document.querySelectorAll("[data-cmpsel]").forEach(c => c.onchange = () => { c.checked ? cmpSel.add(c.dataset.cmpsel) : cmpSel.delete(c.dataset.cmpsel); selSync(); swSync(); });
   $("#cmpAll") && ($("#cmpAll").onchange = e => { const ids = cmpRows().map(r => r.it.id); ids.forEach(i => e.target.checked ? cmpSel.add(i) : cmpSel.delete(i)); document.querySelectorAll("[data-cmpsel]").forEach(c => c.checked = cmpSel.has(c.dataset.cmpsel)); selSync(); swSync(); });
-  const picked = () => cmpSel.size ? [...cmpSel].map(byId).filter(Boolean) : cmpRows().map(r => r.it).slice(0, 40);
+  const picked = () => { if (cmpSel.size) return [...cmpSel].map(byId).filter(Boolean); const due = items.filter(i => compareable(i) && cmpSkipOf(i) === "due" && (cmpShow !== "need" || i.need)); return [...due, ...cmpRows().map(r => r.it)].filter((x, i, a) => a.indexOf(x) === i).slice(0, 40); };
+  $("#cmpShowSkip") && ($("#cmpShowSkip").onchange = e => { cmpShowSkip = e.target.checked; render(); });
+  document.querySelectorAll("[data-cmpskip]").forEach(b => b.onclick = () => { const it = byId(b.dataset.cmpskip); if (it) notNow(it, "cmpSkip", "Compare prices"); });
+  document.querySelectorAll("[data-cmpunskip]").forEach(b => b.onclick = async () => { const it = byId(b.dataset.cmpunskip); if (!it || !needMe()) return; try { await write(it.id, { cmpSkip: null }); it.cmpSkip = null; render(); } catch(e) { toast(dbErr(e)); } });
   $("#cmpRefresh") && ($("#cmpRefresh").onclick = () => cmpRun("update", picked()));
   $("#cmpWeb") && ($("#cmpWeb").onclick = () => cmpRun("web", [...cmpSel].map(byId).filter(Boolean)));
   $("#cmpMpn") && ($("#cmpMpn").onclick = () => cmpRun("mpn", items.filter(i => compareable(i) && !clean(i.mfr))));
@@ -6309,6 +6328,7 @@ function subRows(){
   else if (subShow === "need") L = L.filter(i => i.need && (cats.has(keyOf(i.cat)) || i.subs));
   else if (subShow === "found") L = L.filter(i => i.subs?.list?.length);
   else L = L.filter(i => cats.has(keyOf(i.cat)) || i.subs);
+  if (!subShowSkip) L = L.filter(i => subSkipOf(i) !== "wait");
   return L.sort((a, b) => (subBest(b)?.save || 0) - (subBest(a)?.save || 0) || a.name.localeCompare(b.name));
 }
 function subMine(it){ const p = priceNum(it.unitCost); const c = it.subs?.mineCount || unitCount(it.units); return { p, c, pu: p && c ? p / c : null }; }
@@ -6324,7 +6344,7 @@ function subBest(it){
 }
 const unitN = (n, unit) => { const u = String(unit || "each"); return `${fmtQ(n)} ${Number(n) === 1 || /^each$/i.test(u) || /s$/i.test(u) ? u : u + "s"}`; };
 const perU = (v, unit) => v == null ? "" : (v < 1 ? (v * 100).toFixed(v * 100 < 10 ? 1 : 0) + "¢" : money(v)) + "/" + esc(unit || "each");
-let subOpen = new Set(), subShowNo = new Set(), subRowOpen = new Set();
+let subOpen = new Set(), subShowNo = new Set(), subRowOpen = new Set(), subShowSkip = false;
 function subsHtml(){
   const rows = subRows(), cats = subCats();
   const run = subBusy;
@@ -6340,9 +6360,9 @@ function subsHtml(){
       <div class="lyou ${side}" style="left:${xy.toFixed(2)}%"><b>Yours · ${perU(m.pu, unit)}</b></div>${dots}</div></div>`;
   };
   const card = it => {
-    const S = it.subs, m = subMine(it), unit = S?.unit || "each";
+    const due = subSkipOf(it) === "due", S = due ? null : it.subs, m = subMine(it), unit = it.subs?.unit || "each";
     const all = (S?.list || []).map((x, k) => ({ x, k, c: subCalc(it, x) })).filter(o => !(it.subNo || []).some(u => urlKey(u) === urlKey(o.x.url)));
-    const best = subBest(it);
+    const best = due ? null : subBest(it);
     all.forEach(o => { o.best = !!best && best.x === o.x; });
     const fits = all.filter(o => o.x.fit !== "no").sort((a, b) => (b.best - a.best) || ((a.c.pu ?? 1e9) - (b.c.pu ?? 1e9)));
     const nofit = all.filter(o => o.x.fit === "no");
@@ -6373,12 +6393,12 @@ function subsHtml(){
       <td class="sc">${can ? `<input type="checkbox" class="cmpchk" data-subsel="${esc(it.id)}" ${subSel.has(it.id) ? "checked" : ""} aria-label="Tick ${esc(it.name)}">` : ""}</td>
       <th scope="row" class="sn"><button type="button" class="cnb" data-subopen="${esc(it.id)}">${esc(it.name)}</button>
         <small>${it.supplier ? esc(it.supplier) + " · " : ""}${m.pu != null ? `<b class="mono">${perU(m.pu, unit)}</b>` : m.p ? `${esc(money(m.p))} / ${esc(it.units || "?")}` : "no price saved"}</small></th>
-      <td class="sb">${busyHere ? `<span class="hint">${esc(run.msg || "Searching…")}</span>` : !S ? `<span class="hint">Not searched yet</span>${can && !run ? ` · <button type="button" class="linkbtn" data-subgo="${esc(it.id)}">Find</button>` : ""}` : top ? `<a href="${esc(webHref(top.x.url))}" target="_blank" rel="noopener">${esc(top.x.title)}</a><small>${esc(top.x.sup)}${top.x.price ? ` · ${esc(money(top.x.price))} / ${esc(top.x.pack || "?")}` : ""}</small>` : `<span class="hint">${all.length ? "No cheaper match" : "Nothing found"}</span>`}
+      <td class="sb">${busyHere ? `<span class="hint">${esc(run.msg || "Searching…")}</span>` : !S ? `<span class="hint">${due ? "Due for a fresh search" : "Not searched yet"}</span>${can && !run ? ` · <button type="button" class="linkbtn" data-subgo="${esc(it.id)}">Find</button>` : ""}` : top ? `<a href="${esc(webHref(top.x.url))}" target="_blank" rel="noopener">${esc(top.x.title)}</a><small>${esc(top.x.sup)}${top.x.price ? ` · ${esc(money(top.x.price))} / ${esc(top.x.pack || "?")}` : ""}</small>` : `<span class="hint">${all.length ? "No cheaper match" : "Nothing found"}</span>`}
         ${S && (all.length || S.specs?.length) ? `<button type="button" class="linkbtn subtog" data-subrow="${esc(it.id)}" aria-expanded="${open}">${open ? "Hide options" : more > 0 ? `${more} more option${more === 1 ? "" : "s"}` : "Details"}</button>` : ""}</td>
       <td class="su">${tc?.pu != null ? `<b class="mono">${perU(tc.pu, unit)}</b>${tc.pct != null ? ` <span class="${tc.per > 0 ? "lo" : "hi"}">${tc.per > 0 ? "−" : "+"}${Math.abs(tc.pct)}%</span>` : ""}` : ""}</td>
       <td class="sf">${top ? fitChip(top.x) : ""}</td>
       <td class="ss">${best ? `<b>${esc(money(best.save))}</b><small>${best.yearly ? "a year" : "this order"}</small>` : ""}</td>
-      <td class="sa">${!readOnly && best ? `<button type="button" class="btn sm${best.x.fit === "good" ? " pri" : ""}" data-subsw="${esc(it.id)}|${best.k}">${best.x.fit === "good" ? "Switch" : "Review"}</button>` : ""}</td>
+      <td class="sa">${!readOnly && subSkipOf(it) === "wait" ? `<button type="button" class="btn sm ghost" data-subunskip="${esc(it.id)}" title="Hidden with Not now until ${esc(new Date(it.subSkip.until).toLocaleDateString())}">Show again</button>` : !readOnly && best ? `<button type="button" class="btn sm${best.x.fit === "good" ? " pri" : ""}" data-subsw="${esc(it.id)}|${best.k}">${best.x.fit === "good" ? "Switch" : "Review"}</button><button type="button" class="btn sm ghost" data-subskip="${esc(it.id)}" title="Keep your product. Hidden for 6 months, then searched again.">Not now</button>` : ""}</td>
     </tr>
     ${open ? `<tr class="subexp"><td colspan="7">
       <div class="subexphd">${S?.specs?.length ? `<span>Must match: ${S.specs.map(esc).join(" · ")}${S.strict ? " (exactly)" : ""}</span>` : ""}<span class="hint">${S ? `Checked ${esc(shortDate(S.at))}` : ""}${can && !run ? ` · <button type="button" class="linkbtn" data-subgo="${esc(it.id)}">Search again</button>` : ""}${S && !readOnly ? ` · your pack: <button type="button" class="linkbtn" data-submc="${esc(it.id)}">${m.c ? esc(unitN(m.c, unit)) : "set count"}</button>` : ""}</span></div>
@@ -6387,19 +6407,20 @@ function subsHtml(){
       ${S && !all.length ? `<div class="hint subnone">No substitutes turned up at your suppliers${S.note ? ": " + esc(S.note) : "."}</div>` : ""}
     </td></tr>` : ""}`;
   };
-  const todo = rows.filter(i => subSel.size ? subSel.has(i.id) : !i.subs);
-  const wins = rows.map(i => ({ i, b: subBest(i) })).filter(w => w.b);
+  const todo = rows.filter(i => subSel.size ? subSel.has(i.id) : !i.subs || subSkipOf(i) === "due");
+  const wins = rows.filter(i => !subSkipOf(i)).map(i => ({ i, b: subBest(i) })).filter(w => w.b);
+  const subHidden = (subShow === "need" ? items.filter(i => i.need) : items).filter(i => subSkipOf(i) === "wait").length;
   const yearly = wins.filter(w => w.b.yearly).reduce((a, w) => a + w.b.save, 0), order = wins.filter(w => !w.b.yearly).reduce((a, w) => a + w.b.save, 0);
   const top = wins.sort((a, b) => b.b.save - a.b.save)[0];
   const seg = (v, label) => `<button type="button" data-subshow="${v}" aria-pressed="${subShow === v}">${label}</button>`;
-  const notYet = rows.filter(i => !i.subs).length;
+  const notYet = rows.filter(i => !i.subs || subSkipOf(i) === "due").length;
   return `<div class="cmptop">
       <div class="segbtn" role="group" aria-label="Show">${seg("need", "Order list")}${seg("found", "With substitutes")}${seg("cats", "All in substitute categories")}</div>
       <label class="cmpq"><span class="sr">Find</span><input type="search" id="subQ" value="${esc(subQ)}" placeholder="Find a product or category"></label>
       ${yearly > 0.005 || order > 0.005 ? `<span class="cmpsave">Could save ${yearly > 0.005 ? `<b>${esc(money(yearly))}</b> a year` : ""}${yearly > 0.005 && order > 0.005 ? " + " : ""}${order > 0.005 ? `<b>${esc(money(order))}</b> this order` : ""}</span>` : ""}
       ${can ? (run ? `<button type="button" class="btn" id="subStop">Stop</button>` : `<button type="button" class="btn pri" id="subRun" ${todo.length ? "" : "disabled"}>${ic("search")}Find substitutes (${todo.length}${subSel.size ? " ticked" : ""})</button>`) : ""}
     </div>
-    <div class="cmpwhy"><b>${wins.length}</b> of ${rows.length} have a cheaper match${notYet ? ` · ${notYet} not searched yet` : ""}${run ? ` · <span>${esc(run.msg || "")}</span>` : ""}</div>
+    <div class="cmpwhy"><b>${wins.length}</b> of ${rows.length} have a cheaper match${notYet ? ` · ${notYet} not searched yet` : ""}${subHidden || subShowSkip ? ` · <label class="cmpnm"><input type="checkbox" id="subShowSkip" ${subShowSkip ? "checked" : ""}> show ${subHidden} set to <i>Not now</i></label>` : ""}${run ? ` · <span>${esc(run.msg || "")}</span>` : ""}</div>
     <div class="cmpmore"><button type="button" class="btn sm" id="subCats">${ic("filter")}Categories (${cats.length})</button><label class="cmpnm"><input type="checkbox" id="subNB" ${subNameBrands ? "checked" : ""}> Include name brands</label>${!can ? `<span class="hint">${readOnly ? "View only." : "Finding substitutes runs on the Supply Room website."}</span>` : ""}</div>
     ${rows.length ? `<div class="cmpwrap subwrap"><table class="subt"><thead><tr><th scope="col"><span class="sr">Tick</span></th><th scope="col">Your product</th><th scope="col">Best substitute</th><th scope="col">Per unit</th><th scope="col">Fit</th><th scope="col">Saves</th><th scope="col"><span class="sr">Switch</span></th></tr></thead>
       <tbody>${rows.sort((a, b) => (subBest(b)?.save || 0) - (subBest(a)?.save || 0)).map(card).join("")}</tbody></table></div>
@@ -6418,7 +6439,10 @@ function wireSubs(){
   document.querySelectorAll("[data-subexp]").forEach(b => b.onclick = () => { const v = b.dataset.subexp; subOpen.has(v) ? subOpen.delete(v) : subOpen.add(v); render(); const r = document.querySelector(`[data-subexp="${CSS.escape(v)}"].swx`); r && r.focus(); });
   document.querySelectorAll("[data-subnofit]").forEach(b => b.onclick = () => { const v = b.dataset.subnofit; subShowNo.has(v) ? subShowNo.delete(v) : subShowNo.add(v); render(); });
   document.querySelectorAll("[data-subjump]").forEach(b => b.onclick = () => { subRowOpen.add(b.dataset.subjump); render(); const el = document.getElementById("sub-" + b.dataset.subjump); if (el) { el.scrollIntoView({ behavior: "smooth", block: "start" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600); } });
-  $("#subRun") && ($("#subRun").onclick = () => { const rows = subRows(); subRun(rows.filter(i => subSel.size ? subSel.has(i.id) : !i.subs)); });
+  $("#subRun") && ($("#subRun").onclick = () => { const rows = subRows(); subRun(rows.filter(i => subSel.size ? subSel.has(i.id) : !i.subs || subSkipOf(i) === "due")); });
+  $("#subShowSkip") && ($("#subShowSkip").onchange = e => { subShowSkip = e.target.checked; render(); });
+  document.querySelectorAll("[data-subskip]").forEach(b => b.onclick = () => { const it = byId(b.dataset.subskip); if (it) notNow(it, "subSkip", "Substitutes"); });
+  document.querySelectorAll("[data-subunskip]").forEach(b => b.onclick = async () => { const it = byId(b.dataset.subunskip); if (!it || !needMe()) return; try { await write(it.id, { subSkip: null }); it.subSkip = null; render(); } catch(e) { toast(dbErr(e)); } });
   $("#subStop") && ($("#subStop").onclick = () => { if (subBusy) subBusy.stop = true; });
   document.querySelectorAll("[data-subgo]").forEach(b => b.onclick = () => { const it = byId(b.dataset.subgo); if (it) subRun([it]); });
   $("#subCats") && ($("#subCats").onclick = subCatsPanel);
