@@ -4,6 +4,8 @@ Supply inventory for Toledo Dental Care: counts, reorder points (desired reserve
 
 New products can be added from a supplier's product link: the server reads the page and Claude (through an Anthropic API key) fills in the name, SKU, price, package size, description and photo. A connector lets Claude (claude.ai or the Claude apps) look up and update the inventory directly.
 
+**Spending › Compare prices** matches products across suppliers by the manufacturer part number (MPN). Each product shows one line of price chips with the supplier's logo, cheapest first: outlined = where you buy now, green = cheapest, tinted = the four full-service distributors (Henry Schein, Patterson, Benco, Burkhart), orange "!" = probably a different pack size and not counted. Switches at the top turn suppliers on and off. **Spending › Substitutes** looks for other brands that meet the same specs, including brands you've approved for a category. In both, **Not now** hides a product for 6 months; it comes back with fresh prices. Patterson and Burkhart only show prices to signed-in accounts, so their prices come from the Price Helper extension (below) once the office has accounts.
+
 ## Address
 
 Staff open **https://supply.toledodentalcare.app**. The old Hostinger address (`darkorchid-wildcat-385622.hostingersite.com`) shows the same app and the same data and keeps working, so the Claude connector, paired Price Helper extensions and the Dashboard tiles don't need to change.
