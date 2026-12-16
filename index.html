@@ -3986,7 +3986,7 @@ function cmpRows(){
    found once by searching that supplier's site for the MPN and kept only when the page shows it. Refresh re-reads
    the saved pages. Prices from invoices and price lists (your real prices) always win over website prices. */
 const linkFor = (it, sup) => { const l = it.links?.[keyOf(sup)]; if (l?.url) return l.url; return keyOf(it.supplier) === keyOf(sup) && it.link ? webHref(it.link) : ""; };
-const KNOWN_HOSTS = { "henry schein": "henryschein.com", "benco": "shop.benco.com", "net32": "net32.com", "darby dental": "darbydental.com", "darby": "darbydental.com", "safco dental supply": "safcodental.com", "safco": "safcodental.com", "dental city": "dentalcity.com", "frontier dental": "frontierdental.com", "frontier": "frontierdental.com" };
+const KNOWN_HOSTS = { "patterson dental": "pattersondental.com", "patterson": "pattersondental.com", "burkhart dental supply": "burkhartdental.com", "burkhart": "burkhartdental.com", "henry schein": "henryschein.com", "benco": "shop.benco.com", "net32": "net32.com", "darby dental": "darbydental.com", "darby": "darbydental.com", "safco dental supply": "safcodental.com", "safco": "safcodental.com", "dental city": "dentalcity.com", "frontier dental": "frontierdental.com", "frontier": "frontierdental.com" };
 const siteHost = sup => { const s = supplierSites().find(x => keyOf(x.name) === keyOf(sup)); const w = s?.site || infoOf(sup).website || ""; try { return new URL(webHref(w)).hostname.replace(/^www\./, ""); } catch { return KNOWN_HOSTS[keyOf(sup)] || ""; } };
 /* phone: one card per product, suppliers listed top to bottom (the table is too wide for a phone) */
 function cmpCards(rows, sups, cell){
@@ -4017,7 +4017,7 @@ async function notNow(it, f, what){
     render(); toastAct(`${it.name}: hidden for 6 months. It comes back after a fresh price check.`, "Undo", async () => { try { await write(it.id, { [f]: prev }); it[f] = prev; render(); } catch(e) { toast(dbErr(e)); } });
   } catch(e) { toast(dbErr(e)); }
 }
-const supShort = s => ({ "safco dental supply": "Safco", "darby dental": "Darby", "frontier dental": "Frontier", "henry schein": "Henry Schein" })[keyOf(s)] || s;
+const supShort = s => ({ "safco dental supply": "Safco", "darby dental": "Darby", "frontier dental": "Frontier", "henry schein": "Henry Schein", "patterson dental": "Patterson", "burkhart dental supply": "Burkhart" })[keyOf(s)] || s;
 function compareHtml(){
   const sups = compareSups(), rows = cmpRows();
   const totalSave = rows.reduce((a, r) => a + (r.save > 0.004 ? r.save : 0), 0);
@@ -6314,11 +6314,12 @@ function spBadge(o){
 /* the special-price badge for a product's own price (its current supplier), for lists, headers and order totals */
 function itemSp(it){ if (!it || Number(it.orderPrice) > 0) return ""; const c = offersFor(it).find(o => o.cur); return c ? spBadge(c) : ""; }
 /* ---------- substitutes: cheaper products that do the same job, mostly suppliers' house brands ---------- */
-const HOUSE_DEFAULT = { "henry schein": "Henry Schein", "safco dental supply": "Safco", "safco": "Safco", "net32": "House Brand", "dental city": "Dental City", "frontier dental": "HSB - House Brand Dentistry" };
+const HOUSE_DEFAULT = { "patterson dental": "Patterson", "henry schein": "Henry Schein", "safco dental supply": "Safco", "safco": "Safco", "net32": "House Brand", "dental city": "Dental City", "frontier dental": "HSB - House Brand Dentistry" };
+const subOkFor = cat => (rules.subOk?.[keyOf(cat || "")] || []).filter(Boolean);
 const houseBrand = sup => { const v = infoOf(sup).houseBrand; return v != null ? v : (HOUSE_DEFAULT[keyOf(sup)] || ""); };
 const SUB_CATS_DEFAULT = /ppe|glove|mask|infection|paper|dispos|consum|clean|steril|suction|evac|cup|bib|barrier|hygiene|gauze|cotton/i;
 const subCats = () => Array.isArray(rules.subCats) ? rules.subCats : [...new Set(items.map(i => clean(i.cat)).filter(c => c && SUB_CATS_DEFAULT.test(c)))];
-let subShow = "need", subQ = "", subNameBrands = false, subSel = new Set(), subBusy = null, subUse = null;
+let subShow = "need", subQ = "", subNameBrands = true, subSel = new Set(), subBusy = null, subUse = null;
 function subUnits(it){ const u = subUse?.items?.[it.id]; return u && u.used > 0 && u.days >= 14 ? u.used / u.days * 365 : null; }   /* packages a year */
 function subRows(){
   const cats = new Set(subCats().map(keyOf));
@@ -6383,7 +6384,7 @@ function subsHtml(){
           ${x.photoUrl ? `<img class="subpic" src="${esc(x.photoUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
           <div class="swwhy">${x.same?.length ? `<p class="same"><b>Same</b> ${x.same.map(esc).join(" · ")}</p>` : ""}${x.diff?.length ? `<p class="diff"><b>Different</b> ${x.diff.map(esc).join(" · ")}</p>` : ""}${!x.same?.length && !x.diff?.length ? `<p class="hint">No comparison notes.</p>` : ""}
           ${c.pu != null && m.pu != null ? `<p class="hint">${c.per > 0 ? `Saves ${perU(c.per, unit)}` : `Costs ${perU(-c.per, unit)} more`}${c.save != null && c.per > 0 ? ` · ${esc(money(c.save))} ${c.yearly ? "a year at your usage" : "on this order"}` : ""}</p>` : ""}</div>
-          <div class="swbtns"><a class="btn sm" href="${esc(webHref(x.url))}" target="_blank" rel="noopener">${ic("ext")}Open page</a>${readOnly ? "" : `<button type="button" class="btn sm" data-subbk="${esc(it.id)}|${k}">Save as backup</button><button type="button" class="btn sm ghost" data-subno="${esc(it.id)}|${k}" title="Hide it and never suggest it again">Not a fit</button>`}</div>
+          <div class="swbtns"><a class="btn sm" href="${esc(webHref(x.url))}" target="_blank" rel="noopener">${ic("ext")}Open page</a>${readOnly ? "" : `<button type="button" class="btn sm" data-subbk="${esc(it.id)}|${k}">Save as backup</button><button type="button" class="btn sm ghost" data-subno="${esc(it.id)}|${k}" title="Hide it and never suggest it again">Not a fit</button>${x.brand && !subOkFor(it.cat).some(v => keyOf(v) === keyOf(x.brand)) ? `<button type="button" class="btn sm" data-subok="${esc(it.id)}|${k}" title="From now on, ${esc(x.brand)} products that meet the must-match specs count as a Match for ${esc(it.cat || "this category")}">Approve ${esc(x.brand)} for ${esc(it.cat || "this category")}</button>` : ""}`}</div>
         </div>` : ""}
       </div>`; };
     const top = fits.find(o => o.best) || fits[0] || null, open = subRowOpen.has(it.id), more = fits.length - (top ? 1 : 0);
@@ -6401,7 +6402,7 @@ function subsHtml(){
       <td class="sa">${!readOnly && subSkipOf(it) === "wait" ? `<button type="button" class="btn sm ghost" data-subunskip="${esc(it.id)}" title="Hidden with Not now until ${esc(new Date(it.subSkip.until).toLocaleDateString())}">Show again</button>` : !readOnly && best ? `<button type="button" class="btn sm${best.x.fit === "good" ? " pri" : ""}" data-subsw="${esc(it.id)}|${best.k}">${best.x.fit === "good" ? "Switch" : "Review"}</button><button type="button" class="btn sm ghost" data-subskip="${esc(it.id)}" title="Keep your product. Hidden for 6 months, then searched again.">Not now</button>` : ""}</td>
     </tr>
     ${open ? `<tr class="subexp"><td colspan="7">
-      <div class="subexphd">${S?.specs?.length ? `<span>Must match: ${S.specs.map(esc).join(" · ")}${S.strict ? " (exactly)" : ""}</span>` : ""}<span class="hint">${S ? `Checked ${esc(shortDate(S.at))}` : ""}${can && !run ? ` · <button type="button" class="linkbtn" data-subgo="${esc(it.id)}">Search again</button>` : ""}${S && !readOnly ? ` · your pack: <button type="button" class="linkbtn" data-submc="${esc(it.id)}">${m.c ? esc(unitN(m.c, unit)) : "set count"}</button>` : ""}</span></div>
+      <div class="subexphd">${S?.specs?.length ? `<span>Must match: ${S.specs.map(esc).join(" · ")}${S.strict ? " (exactly)" : ""}</span>` : ""}${subOkFor(it.cat).length ? `<span>Approved for ${esc(it.cat)}: ${subOkFor(it.cat).map(v => `${esc(v)}${readOnly ? "" : ` <button type="button" class="linkbtn" data-subokrm="${esc(keyOf(it.cat))}|${esc(v)}" aria-label="Remove ${esc(v)}">×</button>`}`).join(", ")}</span>` : ""}<span class="hint">${S ? `Checked ${esc(shortDate(S.at))}` : ""}${can && !run ? ` · <button type="button" class="linkbtn" data-subgo="${esc(it.id)}">Search again</button>` : ""}${S && !readOnly ? ` · your pack: <button type="button" class="linkbtn" data-submc="${esc(it.id)}">${m.c ? esc(unitN(m.c, unit)) : "set count"}</button>` : ""}</span></div>
       ${fits.length || (showNo && nofit.length) ? `<div class="swtable" role="table"><div class="swr swth" role="row"><span></span><span>Fit</span><span>Supplier</span><span>Product</span><span>Per ${esc(unit)}</span><span>vs yours</span><span>Saving</span><span></span></div>${fits.map(row).join("")}${showNo ? nofit.map(row).join("") : ""}</div>` : ""}
       ${nofit.length ? `<button type="button" class="linkbtn swmorebtn" data-subnofit="${esc(it.id)}">${showNo ? "Hide" : "Show"} ${nofit.length} that ${nofit.length === 1 ? "isn't a match" : "aren't matches"}</button>` : ""}
       ${S && !all.length ? `<div class="hint subnone">No substitutes turned up at your suppliers${S.note ? ": " + esc(S.note) : "."}</div>` : ""}
@@ -6421,7 +6422,7 @@ function subsHtml(){
       ${can ? (run ? `<button type="button" class="btn" id="subStop">Stop</button>` : `<button type="button" class="btn pri" id="subRun" ${todo.length ? "" : "disabled"}>${ic("search")}Find substitutes (${todo.length}${subSel.size ? " ticked" : ""})</button>`) : ""}
     </div>
     <div class="cmpwhy"><b>${wins.length}</b> of ${rows.length} have a cheaper match${notYet ? ` · ${notYet} not searched yet` : ""}${subHidden || subShowSkip ? ` · <label class="cmpnm"><input type="checkbox" id="subShowSkip" ${subShowSkip ? "checked" : ""}> show ${subHidden} set to <i>Not now</i></label>` : ""}${run ? ` · <span>${esc(run.msg || "")}</span>` : ""}</div>
-    <div class="cmpmore"><button type="button" class="btn sm" id="subCats">${ic("filter")}Categories (${cats.length})</button><label class="cmpnm"><input type="checkbox" id="subNB" ${subNameBrands ? "checked" : ""}> Include name brands</label>${!can ? `<span class="hint">${readOnly ? "View only." : "Finding substitutes runs on the Supply Room website."}</span>` : ""}</div>
+    <div class="cmpmore"><button type="button" class="btn sm" id="subCats">${ic("filter")}Categories (${cats.length})</button><label class="cmpnm" title="Off: any brand that meets the must-match specs, house brands first. On: only suppliers' own house brands."><input type="checkbox" id="subNB" ${subNameBrands ? "" : "checked"}> House brands only</label>${!can ? `<span class="hint">${readOnly ? "View only." : "Finding substitutes runs on the Supply Room website."}</span>` : ""}</div>
     ${rows.length ? `<div class="cmpwrap subwrap"><table class="subt"><thead><tr><th scope="col"><span class="sr">Tick</span></th><th scope="col">Your product</th><th scope="col">Best substitute</th><th scope="col">Per unit</th><th scope="col">Fit</th><th scope="col">Saves</th><th scope="col"><span class="sr">Switch</span></th></tr></thead>
       <tbody>${rows.sort((a, b) => (subBest(b)?.save || 0) - (subBest(a)?.save || 0)).map(card).join("")}</tbody></table></div>
     <p class="hint"><b>Match</b> meets every must-match spec. <b>Check</b> is close: look before switching. Prices are per unit (per glove, per cup…). Switch keeps reserve, location and count, archives the old product, and can be undone.</p>`
@@ -6432,7 +6433,21 @@ function wireSubs(){
   $("#subShow") && ($("#subShow").onchange = e => { subShow = e.target.value; render(); });
   document.querySelectorAll("[data-subshow]").forEach(b => b.onclick = () => { subShow = b.dataset.subshow; render(); });
   document.querySelectorAll("[data-subrow]").forEach(b => b.onclick = () => { const id = b.dataset.subrow; subRowOpen.has(id) ? subRowOpen.delete(id) : subRowOpen.add(id); render(); document.querySelector(`[data-subrow="${CSS.escape(id)}"]`)?.focus(); });
-  $("#subNB") && ($("#subNB").onchange = e => { subNameBrands = e.target.checked; });
+  $("#subNB") && ($("#subNB").onchange = e => { subNameBrands = !e.target.checked; });
+  document.querySelectorAll("[data-subok]").forEach(b => b.onclick = async () => { const [id, k] = b.dataset.subok.split("|"); const it = byId(id), x = it?.subs?.list?.[Number(k)]; if (!x?.brand || !needMe()) return;
+    const ck = keyOf(it.cat || ""), cur = subOkFor(it.cat); if (cur.some(v => keyOf(v) === keyOf(x.brand))) return;
+    const subOk = { ...(rules.subOk || {}), [ck]: [...cur, x.brand] };
+    try { await db.doc("settings/rules").set({ ...rules, subOk }); rules.subOk = subOk;
+      /* that brand's options in this category become a Match where they were "Check" */
+      for (const p of items.filter(i => keyOf(i.cat || "") === ck && i.subs?.list?.some(y => keyOf(y.brand || "") === keyOf(x.brand) && y.fit === "maybe"))) {
+        const list = p.subs.list.map(y => keyOf(y.brand || "") === keyOf(x.brand) && y.fit === "maybe" ? { ...y, fit: "good" } : y);
+        try { await write(p.id, { subs: { ...p.subs, list } }); p.subs = { ...p.subs, list }; } catch {}
+      }
+      logIt("Approved brand", it, `${x.brand} for ${it.cat || "this category"}`); toast(`${x.brand} approved for ${it.cat || "this category"}`); render();
+    } catch(e) { toast(dbErr(e)); } });
+  document.querySelectorAll("[data-subokrm]").forEach(b => b.onclick = async () => { const [ck, brand] = b.dataset.subokrm.split("|"); if (!needMe()) return;
+    const subOk = { ...(rules.subOk || {}), [ck]: (rules.subOk?.[ck] || []).filter(v => keyOf(v) !== keyOf(brand)) };
+    try { await db.doc("settings/rules").set({ ...rules, subOk }); rules.subOk = subOk; render(); } catch(e) { toast(dbErr(e)); } });
   const q = $("#subQ"); if (q) { q.oninput = () => { subQ = q.value; clearTimeout(q._t); q._t = setTimeout(() => { render(); const n = $("#subQ"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 300); }; }
   document.querySelectorAll("[data-subsel]").forEach(c => c.onchange = () => { c.checked ? subSel.add(c.dataset.subsel) : subSel.delete(c.dataset.subsel); render(); });
   document.querySelectorAll("[data-subopen]").forEach(b => b.onclick = () => { const it = byId(b.dataset.subopen); if (it) openItem(it); });
@@ -6514,7 +6529,7 @@ async function subRun(list){
     for (const it0 of list) {
       if (subBusy.stop) break;
       const it = byId(it0.id) || it0; subBusy.cur = it.id; render();
-      const p = { name: it.name, units: it.units || "", price: priceNum(it.unitCost) || "", supplier: it.supplier || "", cat: it.cat || "", sub: it.sub || "" };
+      const p = { name: it.name, units: it.units || "", price: priceNum(it.unitCost) || "", supplier: it.supplier || "", cat: it.cat || "", sub: it.sub || "", ok: subOkFor(it.cat) };
       let plan; try { say(`${it.name}: working out what to match…`, it); plan = await within(TDC.subPlan(p), 60000); if (!plan) throw new Error("timed out working out what to match"); } catch(e) { toast(`${it.name}: ${e.message || e}`); continue; }
       const picks = []; const skip = [...(it.subNo || []), ...(it.link ? [it.link] : [])];
       /* two suppliers at a time (more at once hits the search service's limit) */
@@ -6536,7 +6551,7 @@ async function subRun(list){
       let cmp = null;
       if (picks.length) { say(`${it.name}: comparing ${picks.length} product${picks.length > 1 ? "s" : ""}…`, it);
         try { cmp = await TDC.subCompare(p, plan, picks.map((x, i) => ({ i, sup: x.sup, title: x.title, units: x.pack, price: x.price || "", desc: x.desc }))); } catch {} }
-      const listOut = picks.map((x, i) => { const c = cmp?.subs?.find(y => y.i === i) || {}; const { desc, ...keep } = x; return { ...keep, count: c.count || unitCount(x.pack) || null, same: c.same || [], diff: c.diff || [], fit: c.fit || "maybe" }; })
+      const listOut = picks.map((x, i) => { const c = cmp?.subs?.find(y => y.i === i) || {}; const { desc, ...keep } = x; return { ...keep, count: c.count || unitCount(x.pack) || null, brand: c.brand || "", same: c.same || [], diff: c.diff || [], fit: c.fit || "maybe" }; })
         .sort((a, b) => (a.fit === "no") - (b.fit === "no") || ((a.price && a.count ? a.price / a.count : 1e9) - (b.price && b.count ? b.price / b.count : 1e9)));
       const subs = { at: Date.now(), unit: plan.unit, specs: plan.specs, strict: plan.strict, mineCount: cmp?.mine?.count || unitCount(it.units) || null, list: listOut };
       try { await write(it.id, { subs }); it.subs = subs; done++; if (listOut.some(x => x.fit !== "no")) found++; } catch(e) { toast(dbErr(e)); }
@@ -7279,7 +7294,7 @@ function readCsv(text){
 }
 const COMPARE_DEFAULT = ["Henry Schein", "Benco", "Net32", "Darby Dental", "Safco Dental Supply"];
 /* more stores the office can turn on as columns (Compare prices › Suppliers to compare) */
-const COMPARE_MORE = ["Dental City", "Frontier Dental", "Safco Dental Supply"];
+const COMPARE_MORE = ["Dental City", "Frontier Dental", "Safco Dental Supply", "Patterson Dental", "Burkhart Dental Supply"];
 /* suppliers whose products aren't compared (manufacturers and proprietary lines sold nowhere else) */
 const NOCMP_DEFAULT = /ultradent|blue ?sky|brasseler/i;
 const noCompareSup = sup => { if (!sup) return false; const v = infoOf(sup).noCompare; return v === true || (v == null && NOCMP_DEFAULT.test(sup)); };

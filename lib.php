@@ -969,7 +969,7 @@ const KNOWN_SUPPLIER_SITES = [
     'blue sky' => 'blueskybio.com', 'henry schein' => 'henryschein.com', 'schein' => 'henryschein.com',
     'net32' => 'net32.com', 'benco' => 'shop.benco.com', 'patterson' => 'pattersondental.com',
     'darby' => 'darbydental.com', 'safco' => 'safcodental.com', 'dental city' => 'dentalcity.com',
-    'frontier' => 'frontierdental.com',
+    'frontier' => 'frontierdental.com', 'burkhart' => 'burkhartdental.com',
 ];
 const CATALOG_MAX_PAGES = 1500;   // per site, per week
 const CATALOG_BUDGET    = 35;     // seconds of page reading per lookup
@@ -1849,8 +1849,8 @@ function sub_find(array $p, array $plan, array $s, bool $nameBrands, array $skip
     };
     $broad = trim((string)($plan['broad'] ?? '')) ?: $phrase;
     // the specific search first, then a broader one (web search results vary, and size words often miss)
-    $queries = $brand !== '' ? [$brand . ' ' . $phrase, $brand . ' ' . $broad] : [$phrase, $broad];
-    if ($nameBrands && $brand !== '') $queries[] = $broad;
+    // any brand that meets the specs (Ryan, 2026-12-15): the plain description first, then the house brand
+    $queries = $brand === '' ? [$phrase, $broad] : ($nameBrands ? [$phrase, $brand . ' ' . $phrase, $broad] : [$brand . ' ' . $phrase, $brand . ' ' . $broad]);
     $err = '';
     // stores whose own search works on the server: use it (it's consistent), web search only if it finds nothing
     $own = null;
@@ -1867,7 +1867,10 @@ function sub_find(array $p, array $plan, array $s, bool $nameBrands, array $skip
     $cands = array_values($cands);
     if (!$cands) return ['ok' => true, 'candidates' => [], 'message' => $err ?: 'Nothing turned up.'];
     $list = implode("\n", array_map(fn($i, $c) => "$i: {$c['title']} — {$c['url']}\n   {$c['description']}", array_keys($cands), $cands));
-    $want = $brand !== '' ? ($nameBrands ? "Prefer the store's house brand ($brand); another brand is fine if it's a good substitute." : "Only the store's house brand ($brand) or another store-label product, not name brands.") : 'Any brand.';
+    $ok = array_values(array_filter(array_map(fn($b) => mb_substr(trim((string)$b), 0, 40), (array)($p['ok'] ?? []))));
+    $want = (!$nameBrands && $brand !== '') ? "Only the store's house brand ($brand) or another store-label product, not name brands."
+        : "Any brand is fine as long as it meets every must-match spec." . ($brand !== '' ? " When two are equally good, prefer the store's house brand ($brand)." : '')
+          . ($ok ? ' The office has already approved these brands for this kind of product: ' . implode(', ', $ok) . '.' : '');
     $a = ai_json("A dental office buys " . sub_desc($p) . " and wants a substitute from {$s['sup']}.\nMust match: " . implode('; ', (array)($plan['specs'] ?? [])) . ($plan['strict'] ?? false ? ' (exactly)' : ' (close is fine)') . ".\n$want\nSearch results from {$s['sup']}:\n$list\n\n"
         . "Pick up to 2 product pages (not category, search or article pages) that are good substitutes, best first. Leave out the exact product they already buy. If none fit, pick none.\n"
         . "Reply with JSON: {\"picks\": [{\"i\": index, \"name\": \"product name\"}]}", [], 'quick');
@@ -1880,14 +1883,17 @@ function sub_compare(array $p, array $plan, array $subs): array {
     if (!ai_ready()) return ['ok' => false, 'error' => 'no_ai', 'message' => 'Comparing needs AI (Setup › Data collection).'];
     $unit = (string)($plan['unit'] ?? 'each');
     $list = implode("\n", array_map(fn($s) => "{$s['i']}: [{$s['sup']}] {$s['title']} — sold as: " . ($s['units'] ?: '?') . " — price: " . ($s['price'] ? '$' . $s['price'] : '?') . (!empty($s['desc']) ? "\n   " . mb_substr((string)$s['desc'], 0, 300) : ''), array_slice($subs, 0, 14)));
-    $a = ai_json("A dental office buys " . sub_desc($p) . ".\nIt must match: " . implode('; ', (array)($plan['specs'] ?? [])) . ".\nPossible substitutes:\n$list\n\n"
+    $ok = array_values(array_filter(array_map(fn($b) => mb_substr(trim((string)$b), 0, 40), (array)($p['ok'] ?? []))));
+    $a = ai_json("A dental office buys " . sub_desc($p) . ".\nIt must match: " . implode('; ', (array)($plan['specs'] ?? [])) . "."
+        . ($ok ? "\nThe office has already approved these brands for this kind of product: " . implode(', ', $ok) . ". An approved brand that meets every spec is 'good'." : '')
+        . "\nPossible substitutes:\n$list\n\n"
         . "For their product (index -1) and each substitute, give count: how many {$unit}s come in the package at that price (e.g. 'Box of 200' = 200 gloves; 'Case of 10 boxes of 100' = 1000; null if you can't tell).\n"
-        . "For each substitute also give: same (up to 3 short things that match), diff (up to 3 short differences, e.g. '3.0 mil vs 3.5 mil', 'Box of 200 vs 100'), fit: 'good' (does the same job), 'maybe' (check the difference), or 'no' (wrong product, size or grade).\n"
-        . "Reply with JSON: {\"mine\": {\"count\": n}, \"subs\": [{\"i\": index, \"count\": n, \"same\": [\"...\"], \"diff\": [\"...\"], \"fit\": \"good\"}]}", [], 'quick');
+        . "For each substitute also give: brand (the brand or maker printed on the product, e.g. 'Medline'; empty if unknown), same (up to 3 short things that match), diff (up to 3 short differences, e.g. '3.0 mil vs 3.5 mil', 'Box of 200 vs 100'), fit: 'good' (does the same job), 'maybe' (check the difference), or 'no' (wrong product, size or grade).\n"
+        . "Reply with JSON: {\"mine\": {\"count\": n}, \"subs\": [{\"i\": index, \"count\": n, \"brand\": \"...\", \"same\": [\"...\"], \"diff\": [\"...\"], \"fit\": \"good\"}]}", [], 'quick');
     if (!($a['ok'] ?? false)) return ['ok' => false, 'error' => 'ai', 'message' => $a['message'] ?? 'The AI didn\'t answer.'];
     $num = fn($v) => is_numeric($v) && $v > 0 ? (float)$v : null;
     $out = [];
-    foreach ((array)($a['value']['subs'] ?? []) as $s) $out[] = ['i' => (int)($s['i'] ?? -1), 'count' => $num($s['count'] ?? null),
+    foreach ((array)($a['value']['subs'] ?? []) as $s) $out[] = ['i' => (int)($s['i'] ?? -1), 'count' => $num($s['count'] ?? null), 'brand' => mb_substr(trim((string)($s['brand'] ?? '')), 0, 40),
         'same' => array_slice(array_map(fn($x) => mb_substr((string)$x, 0, 50), (array)($s['same'] ?? [])), 0, 3),
         'diff' => array_slice(array_map(fn($x) => mb_substr((string)$x, 0, 50), (array)($s['diff'] ?? [])), 0, 3),
         'fit' => in_array($s['fit'] ?? '', ['good', 'maybe', 'no'], true) ? $s['fit'] : 'maybe'];
