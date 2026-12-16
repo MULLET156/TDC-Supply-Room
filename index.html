@@ -2056,6 +2056,17 @@ table.subt .mono{font-family:var(--f-mono)}
 table.subt tr.open > *{background:var(--sunk)}
 table.subt tr.subexp > td{background:var(--sunk);border-top:0;padding:4px 12px 12px}
 .subexphd{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;font-size:12.5px;margin:2px 0 8px;color:var(--muted)}
+.suptog{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.suptoglbl{font-size:12px;font-weight:700;color:var(--muted);margin-right:2px}
+.suptogsep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
+.stog{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 11px 6px 7px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;min-height:34px}
+.stog i{position:relative;width:26px;height:15px;border-radius:999px;background:var(--line);flex:none;transition:background .15s}
+.stog i::after{content:"";position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#fff;transition:left .15s}
+.stog[aria-pressed="true"]{color:var(--fg);border-color:var(--accent)}
+.stog[aria-pressed="true"] i{background:var(--accent)}
+.stog[aria-pressed="true"] i::after{left:13px}
+.stog:disabled{cursor:default;opacity:.7}
+@media (pointer:coarse){.stog{min-height:44px}}
 /* Compare prices: the price grid (2026-12-15) */
 .cmptop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 6px}
 .segbtn{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
@@ -4067,8 +4078,9 @@ function compareHtml(){
       ${skipped.length ? `<p><b>${skipped.length}</b> you chose <i>Not now</i> for. Each comes back about 6 months later, after a fresh price check${due.length ? ` (${due.length} due: the next Update prices checks ${due.length === 1 ? "it" : "them"})` : ""}. <label class="cmpnm"><input type="checkbox" id="cmpShowSkip" ${cmpShowSkip ? "checked" : ""}> Show them</label></p>` : ""}
       ${cmpCheaper ? `<p>Cheaper only is on: products that are already at their best price are hidden.</p>` : ""}
     </div>` : ""}
-    ${readOnly ? "" : `<div class="cmpmore">${window.TDC?.mpnSearch ? `<button type="button" class="btn sm" id="cmpWeb" ${sel ? "" : "disabled"} title="Tick products, then search the whole web for the same part number">${ic("globe")}Search the web${sel ? ` (${sel})` : ""}</button>` : ""}${(() => { const k = cmpSwitchable().length; return `<button type="button" class="btn sm${k ? " pri" : ""}" id="cmpSwAll" ${k ? "" : "disabled"} title="Switch each ticked product that's cheaper elsewhere to its cheapest supplier, in one step">${ic("swap")}Switch ticked to cheapest${k ? ` (${k})` : ""}</button>`; })()}<button type="button" class="btn sm" id="cmpImport">${ic("upload")}Import price list</button><button type="button" class="btn sm ghost" id="cmpCols">Suppliers…</button>
+    ${readOnly ? "" : `<div class="cmpmore">${window.TDC?.mpnSearch ? `<button type="button" class="btn sm" id="cmpWeb" ${sel ? "" : "disabled"} title="Tick products, then search the whole web for the same part number">${ic("globe")}Search the web${sel ? ` (${sel})` : ""}</button>` : ""}${(() => { const k = cmpSwitchable().length; return `<button type="button" class="btn sm${k ? " pri" : ""}" id="cmpSwAll" ${k ? "" : "disabled"} title="Switch each ticked product that's cheaper elsewhere to its cheapest supplier, in one step">${ic("swap")}Switch ticked to cheapest${k ? ` (${k})` : ""}</button>`; })()}<button type="button" class="btn sm" id="cmpImport">${ic("upload")}Import price list</button>
       ${rows.length ? `<details class="cmpext"><summary>Browser extension</summary><div class="extsw" data-extsw="*" data-extname="these products" data-ids="${esc((sel ? rows.filter(r => cmpSel.has(r.it.id)) : rows).map(r => r.it.id).join(","))}">${extSweepHtml("*", "these products", (sel ? rows.filter(r => cmpSel.has(r.it.id)) : rows).map(r => r.it.id).join(","))}</div></details>` : ""}</div>`}
+    ${supToggles()}
     ${cmpBusy ? `<div class="notice"><span id="cmpProg">${esc(cmpBusy.label)}</span><button type="button" class="btn sm" id="cmpStop">Stop</button></div>` : ""}
     ${rows.length ? `<div class="cmpwrap"><table class="cmp">
       <thead>${(() => { const nb = sups.filter(isBigSup).length, no = sups.length - nb; return nb && no ? `<tr class="cmpgrp"><td></td><th scope="colgroup" colspan="${nb}">Full-service distributors</th><th scope="colgroup" colspan="${no}" class="gsep">Online &amp; discount</th><td colspan="2"></td></tr>` : ""; })()}<tr><th class="cn" scope="col">${readOnly ? "" : `<input type="checkbox" class="cmpall" id="cmpAll" aria-label="Tick all" ${rows.length && rows.every(r => cmpSel.has(r.it.id)) ? "checked" : ""}> `}Product</th>${sups.map(s => `<th scope="col"${s === firstOther ? ` class="gsep"` : ""}>${esc(supShort(s))}</th>`).join("")}<th scope="col">Saves</th><th scope="col"><span class="sr">Switch</span></th></tr></thead>
@@ -4138,7 +4150,7 @@ function wireCompare(){
   $("#cmpNoMpn") && ($("#cmpNoMpn").onchange = e => { cmpNoMpn = e.target.checked; render(); });
   $("#cmpQ") && ($("#cmpQ").oninput = e => { cmpQ = e.target.value; clearTimeout(wireCompare.t); wireCompare.t = setTimeout(() => { render(); const el = $("#cmpQ"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 300); });
   $("#cmpImport") && ($("#cmpImport").onclick = () => openPriceListImport());
-  $("#cmpCols") && ($("#cmpCols").onclick = compareColumns);
+  wireSupToggles();
   $("#cmpStop") && ($("#cmpStop").onclick = () => { if (cmpBusy) { cmpBusy.stop = true; $("#cmpProg").textContent = "Stopping after this one…"; } });
   const selSync = () => { const n = cmpSel.size || Math.min(cmpRows().length, 40); const r = $("#cmpRefresh"); if (r) r.lastChild.textContent = `Update prices (${n})`; const w = $("#cmpWeb"); if (w) { w.disabled = !cmpSel.size; w.lastChild.textContent = `Search the web${cmpSel.size ? ` (${cmpSel.size})` : ""}`; } const all = $("#cmpAll"); if (all) { const ids = cmpRows().map(r => r.it.id); all.checked = ids.length > 0 && ids.every(i => cmpSel.has(i)); } };
   const swSync = () => { const b = $("#cmpSwAll"); if (!b) return; const k = cmpSwitchable().length; b.disabled = !k; b.classList.toggle("pri", !!k); b.lastChild.textContent = `Switch ticked to cheapest${k ? ` (${k})` : ""}`; };
@@ -4334,6 +4346,23 @@ async function fetchPrices(list, scope = "mine"){
   $("#fpLive") && ($("#fpLive").onclick = () => livePricesHelp(null));
   $("#fpImp") && ($("#fpImp").onclick = () => openPriceListImport(gaps[0]?.[0]));
   render();
+}
+/* Supplier on/off switches above Compare prices and Substitutes (Ryan, 2026-12-15). They change the shared list
+   (the grid's columns, and where Update prices and Find substitutes look), the same list as More… */
+function supToggles(){
+  const on = compareSups(), onK = new Set(on.map(keyOf)), seen = new Set();
+  const pool = [...on, ...COMPARE_DEFAULT, ...COMPARE_MORE].map(s => canonSup(s) || s).filter(s => { const k = keyOf(s); if (seen.has(k)) return false; seen.add(k); return true; });
+  const order = [...pool.filter(isBigSup).sort((a, b) => bigSupRank(a) - bigSupRank(b)), ...on.filter(s => !isBigSup(s)), ...pool.filter(s => !isBigSup(s) && !onK.has(keyOf(s)))];
+  return `<div class="suptog" role="group" aria-label="Suppliers to compare"><span class="suptoglbl">Suppliers</span>${order.map((s, i) => `${i && isBigSup(order[i - 1]) && !isBigSup(s) ? `<span class="suptogsep" aria-hidden="true"></span>` : ""}<button type="button" class="stog" data-suptog="${esc(s)}" aria-pressed="${onK.has(keyOf(s))}" ${readOnly ? "disabled" : ""} title="${onK.has(keyOf(s)) ? "Compared. Click to leave it out." : "Not compared. Click to add it."}"><i aria-hidden="true"></i>${esc(supShort(s))}</button>`).join("")}${readOnly ? "" : `<button type="button" class="linkbtn" id="cmpCols">More…</button>`}</div>`;
+}
+function wireSupToggles(){
+  $("#cmpCols") && ($("#cmpCols").onclick = compareColumns);
+  document.querySelectorAll("[data-suptog]").forEach(b => b.onclick = async () => {
+    const s = b.dataset.suptog, on = compareSups(), has = on.some(x => keyOf(x) === keyOf(s));
+    const v = has ? on.filter(x => keyOf(x) !== keyOf(s)) : [...on, s];
+    if (!v.length) { toast("Keep at least one supplier"); return; }
+    try { await db.doc("settings/rules").set({ ...rules, compareSups: v }); rules.compareSups = v; render(); document.querySelector(`[data-suptog="${CSS.escape(s)}"]`)?.focus(); } catch(e) { toast(dbErr(e)); }
+  });
 }
 function compareColumns(){
   const seen = new Set(), all = [...compareSups(), ...COMPARE_MORE.map(s => canonSup(s) || s), ...items.map(i => clean(i.supplier)).filter(Boolean)].filter(s => { const k = supKey(s); if (seen.has(k)) return false; seen.add(k); return true; }).sort((a, b) => a.localeCompare(b)), on = new Set(compareSups().map(keyOf));
@@ -6427,6 +6456,7 @@ function subsHtml(){
       ${can ? (run ? `<button type="button" class="btn" id="subStop">Stop</button>` : `<button type="button" class="btn pri" id="subRun" ${todo.length ? "" : "disabled"}>${ic("search")}Find substitutes (${todo.length}${subSel.size ? " ticked" : ""})</button>`) : ""}
     </div>
     <div class="cmpwhy"><b>${wins.length}</b> of ${rows.length} have a cheaper match${notYet ? ` · ${notYet} not searched yet` : ""}${subHidden || subShowSkip ? ` · <label class="cmpnm"><input type="checkbox" id="subShowSkip" ${subShowSkip ? "checked" : ""}> show ${subHidden} set to <i>Not now</i></label>` : ""}${run ? ` · <span>${esc(run.msg || "")}</span>` : ""}</div>
+    ${supToggles()}
     <div class="cmpmore"><button type="button" class="btn sm" id="subCats">${ic("filter")}Categories (${cats.length})</button><label class="cmpnm" title="Off: any brand that meets the must-match specs, house brands first. On: only suppliers' own house brands."><input type="checkbox" id="subNB" ${subNameBrands ? "" : "checked"}> House brands only</label>${!can ? `<span class="hint">${readOnly ? "View only." : "Finding substitutes runs on the Supply Room website."}</span>` : ""}</div>
     ${rows.length ? `<div class="cmpwrap subwrap"><table class="subt"><thead><tr><th scope="col"><span class="sr">Tick</span></th><th scope="col">Your product</th><th scope="col">Best substitute</th><th scope="col">Per unit</th><th scope="col">Fit</th><th scope="col">Saves</th><th scope="col"><span class="sr">Switch</span></th></tr></thead>
       <tbody>${rows.sort((a, b) => (subBest(b)?.save || 0) - (subBest(a)?.save || 0)).map(card).join("")}</tbody></table></div>
@@ -6439,6 +6469,7 @@ function wireSubs(){
   document.querySelectorAll("[data-subshow]").forEach(b => b.onclick = () => { subShow = b.dataset.subshow; render(); });
   document.querySelectorAll("[data-subrow]").forEach(b => b.onclick = () => { const id = b.dataset.subrow; subRowOpen.has(id) ? subRowOpen.delete(id) : subRowOpen.add(id); render(); document.querySelector(`[data-subrow="${CSS.escape(id)}"]`)?.focus(); });
   $("#subNB") && ($("#subNB").onchange = e => { subNameBrands = !e.target.checked; });
+  wireSupToggles();
   document.querySelectorAll("[data-subok]").forEach(b => b.onclick = async () => { const [id, k] = b.dataset.subok.split("|"); const it = byId(id), x = it?.subs?.list?.[Number(k)]; if (!x?.brand || !needMe()) return;
     const ck = keyOf(it.cat || ""), cur = subOkFor(it.cat); if (cur.some(v => keyOf(v) === keyOf(x.brand))) return;
     const subOk = { ...(rules.subOk || {}), [ck]: [...cur, x.brand] };
