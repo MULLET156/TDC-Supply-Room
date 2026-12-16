@@ -2067,6 +2067,32 @@ table.subt tr.subexp > td{background:var(--sunk);border-top:0;padding:4px 12px 1
 .stog[aria-pressed="true"] i::after{left:13px}
 .stog:disabled{cursor:default;opacity:.7}
 @media (pointer:coarse){.stog{min-height:44px}}
+/* Compare prices: price line per product (2026-12-15) */
+.pllist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
+.plall{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
+.plrow{padding:10px 12px 12px;border-top:1px solid var(--line)}.plall+.plrow,.pllist>.plrow:first-child{border-top:0}
+.plrow.win{box-shadow:inset 3px 0 0 var(--ok)}
+.pltop{display:flex;gap:10px;align-items:center}
+.pltop .thumb{object-fit:contain;background:#fff}.pltop .thumb.nophoto,.cnwrap .thumb.nophoto{background:var(--sunk)}
+.plname{flex:1 1 auto;min-width:0}.plname .cnb{all:unset;cursor:pointer;font-weight:700;font-size:14.5px}.plname .cnb:hover{text-decoration:underline}
+.plname small{display:block;color:var(--muted);font-size:12px}
+.plsave{text-align:right;white-space:nowrap}.plsave b{display:block;font-family:var(--f-mono);color:var(--ok);font-size:16px}.plsave small{color:var(--muted);font-size:12px}
+.plact{display:flex;gap:4px;flex:none}
+.plline{display:flex;align-items:center;gap:8px;margin:8px 0 0 50px;flex-wrap:wrap}
+.plend{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}.plend.lo{color:var(--ok)}.plend.hi{color:var(--warn)}
+.pltrack{position:relative;display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
+.pltrack::before{content:"";position:absolute;left:8px;right:8px;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;background:linear-gradient(90deg,var(--ok),var(--muted) 55%,var(--warn));opacity:.45}
+.plchip{all:unset;position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px 9px 4px 5px;border-radius:10px;border:2px solid var(--line);background:var(--surface);cursor:pointer;min-height:36px}
+button.plchip:hover,button.plchip:focus-visible{border-color:var(--accent)}
+.plchip.big{background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
+.plchip.cur{border-color:var(--accent)}
+.plchip.best{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--surface))}.plchip.best b{color:var(--ok)}
+.plchip.odd{background:var(--warn-soft);border-color:transparent}.plchip.odd b{color:var(--warn)}
+.plchip .pllogo{width:24px;height:24px;object-fit:contain;border-radius:5px;background:#fff}
+.plchip .pltx{display:flex;flex-direction:column;line-height:1.15}.plchip .pltx b{font-family:var(--f-mono);font-size:13.5px}.plchip .pltx small{font-size:11px;color:var(--muted)}
+.plfind{font-size:12.5px;white-space:nowrap}
+.cmplegend .lg.big{background:color-mix(in srgb,var(--accent) 18%,transparent);border:1px solid var(--line)}
+@media (max-width:640px){.plline{margin-left:0}.plend{display:none}.pltop{flex-wrap:wrap}.plsave{text-align:left}}
 /* Compare prices: the price grid (2026-12-15) */
 .cmptop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 6px}
 .segbtn{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
@@ -4033,6 +4059,33 @@ async function notNow(it, f, what){
   } catch(e) { toast(dbErr(e)); }
 }
 const supShort = s => ({ "safco dental supply": "Safco", "darby dental": "Darby", "frontier dental": "Frontier", "henry schein": "Henry Schein", "patterson dental": "Patterson", "burkhart dental supply": "Burkhart" })[keyOf(s)] || s;
+/* one product: name and saving on top, then its prices as a line of supplier chips, cheapest to most expensive
+   (Ryan, 2026-12-15: the logo line was easy to follow; the per-supplier columns got too wide) */
+function priceLine(r, sups){
+  const it = r.it, q = Math.max(1, Number(it.orderQty) || 1), ext = r.cur?.ext;
+  const priced = r.cells.filter(c => c.o && Number(c.o.price) > 0).map(c => ({ c, p: Number(c.o.price) }));
+  if (ext) priced.push({ c: { s: r.cur.s, o: null }, p: r.cur.p, ext: true });
+  priced.sort((a, b) => a.p - b.p);
+  const missing = r.cells.filter(c => !(c.o && Number(c.o.price) > 0));
+  const canFind = !readOnly && clean(it.mfr) && window.TDC?.mpnSearch;
+  const chip = x => { const s = x.c.s, k = keyOf(s), o = x.c.o, isCur = ext ? x.ext : keyOf(it.supplier) === k, isBest = r.best && keyOf(r.best.s) === k && !x.ext, odd = r.odd?.has(k);
+    const when = o?.at ? new Date(o.at).toLocaleDateString([], { month: "short", day: "numeric" }) : "", src = !o ? "Your saved price" : o.kind === "saved" ? "Saved" : (KIND_LBL[o.kind] || "Website");
+    const tip = `${s}: ${money(x.p)}${o?.pack ? " / " + o.pack : ""} · ${src}${when ? " " + when : ""}${odd ? " · far from the others: probably a different pack size, so it isn't counted" : isCur ? " · who you buy from now" : ""}`;
+    const inner = `${supLogo(s, "pllogo")}<span class="pltx"><b>${esc(money(x.p))}${odd ? `<span class="oddmk" aria-label="check pack size">!</span>` : ""}${o ? spBadge(o) : ""}</b><small>${esc(supShort(s))}${isCur ? " · yours" : ""}</small></span>`;
+    const cls = `plchip${isBest ? " best" : ""}${isCur ? " cur" : ""}${odd ? " odd" : ""}${isBigSup(s) ? " big" : ""}`;
+    return x.ext ? `<span class="${cls}" title="${esc(tip)}">${inner}</span>` : `<button type="button" class="${cls}" data-cmp="${esc(it.id)}" data-sup="${esc(s)}" title="${esc(tip)}">${inner}</button>`; };
+  return `<div class="plrow${r.save > 0.004 ? " win" : ""}" id="cmp-${esc(it.id)}">
+    <div class="pltop">
+      ${readOnly ? "" : `<input type="checkbox" class="cmpchk" data-cmpsel="${esc(it.id)}" ${cmpSel.has(it.id) ? "checked" : ""} aria-label="Tick ${esc(it.name)}">`}
+      ${it.photo ? `<img class="thumb" loading="lazy" alt="" src="blob.php?id=${esc(it.photo)}" onerror="this.remove()">` : `<span class="thumb nophoto" aria-hidden="true"></span>`}
+      <div class="plname"><button type="button" class="cnb" data-cmpopen="${esc(it.id)}">${esc(it.name)}</button><small>${it.need ? `order ${fmtQ(q)} · ` : ""}${clean(it.mfr) ? `MPN ${esc(it.mfr)}` : `<span class="nompn">No MPN</span>`}${it.units ? ` · ${esc(it.units)}` : ""}</small></div>
+      <div class="plsave">${r.save > 0.004 ? `<b>Save ${esc(money(r.save))}</b><small>${it.need ? `on ${fmtQ(q)}` : "each"} at ${esc(supShort(r.best.s))}</small>` : r.comparable ? `<small>Best price already</small>` : ""}</div>
+      <div class="plact">${!readOnly && cmpSkipOf(it) ? `<button type="button" class="btn sm ghost" data-cmpunskip="${esc(it.id)}">Show again</button>` : !readOnly && r.save > 0.004 ? `${r.best?.o?.url ? `<button type="button" class="btn sm${r.save >= 5 ? " pri" : ""}" data-cmpsw="${esc(it.id)}" data-sup="${esc(r.best.s)}" title="Buy from ${esc(r.best.s)} from now on">Switch</button>` : ""}<button type="button" class="btn sm ghost" data-cmpskip="${esc(it.id)}" title="Keep buying where you do now. Hidden for 6 months, then checked again.">Not now</button>` : ""}</div>
+    </div>
+    <div class="plline">${priced.length ? `<span class="plend lo">cheaper</span><div class="pltrack">${priced.map(chip).join("")}</div><span class="plend hi">costs more</span>` : `<span class="hint">No prices yet.</span>`}
+      ${missing.length ? (canFind ? `<button type="button" class="linkbtn plfind" data-cfindall="${esc(it.id)}" title="Search ${esc(missing.map(c => c.s).join(", "))} for part # ${esc(it.mfr)}">find ${missing.length} more</button>` : `<span class="hint plfind" title="${esc(missing.map(c => c.s).join(", "))}">${missing.length} not found</span>`) : ""}</div>
+  </div>`;
+}
 function compareHtml(){
   const sups = compareSups(), rows = cmpRows();
   const firstOther = sups.some(isBigSup) ? sups.find(s => !isBigSup(s)) : null;
@@ -4082,11 +4135,8 @@ function compareHtml(){
       ${rows.length ? `<details class="cmpext"><summary>Browser extension</summary><div class="extsw" data-extsw="*" data-extname="these products" data-ids="${esc((sel ? rows.filter(r => cmpSel.has(r.it.id)) : rows).map(r => r.it.id).join(","))}">${extSweepHtml("*", "these products", (sel ? rows.filter(r => cmpSel.has(r.it.id)) : rows).map(r => r.it.id).join(","))}</div></details>` : ""}</div>`}
     ${supToggles()}
     ${cmpBusy ? `<div class="notice"><span id="cmpProg">${esc(cmpBusy.label)}</span><button type="button" class="btn sm" id="cmpStop">Stop</button></div>` : ""}
-    ${rows.length ? `<div class="cmpwrap"><table class="cmp">
-      <thead>${(() => { const nb = sups.filter(isBigSup).length, no = sups.length - nb; return nb && no ? `<tr class="cmpgrp"><td></td><th scope="colgroup" colspan="${nb}">Full-service distributors</th><th scope="colgroup" colspan="${no}" class="gsep">Online &amp; discount</th><td colspan="2"></td></tr>` : ""; })()}<tr><th class="cn" scope="col">${readOnly ? "" : `<input type="checkbox" class="cmpall" id="cmpAll" aria-label="Tick all" ${rows.length && rows.every(r => cmpSel.has(r.it.id)) ? "checked" : ""}> `}Product</th>${sups.map(s => `<th scope="col"${s === firstOther ? ` class="gsep"` : ""}>${esc(supShort(s))}</th>`).join("")}<th scope="col">Saves</th><th scope="col"><span class="sr">Switch</span></th></tr></thead>
-      <tbody>${rows.map(row).join("")}</tbody></table></div>
-    ${cmpCards(rows, sups, cell)}
-    <p class="cmplegend"><span class="lg cur"></span>who you buy from now <span class="lg best"></span>cheapest <span class="lg odd">!</span>far from the others: probably a different pack size, not counted · Tap a price to open its page, fix it, or mark it the wrong product.</p>`
+    ${rows.length ? `<div class="pllist">${readOnly ? "" : `<label class="plall"><input type="checkbox" class="cmpall" id="cmpAll" ${rows.length && rows.every(r => cmpSel.has(r.it.id)) ? "checked" : ""}> Tick all</label>`}${rows.map(r => priceLine(r, sups)).join("")}</div>
+    <p class="cmplegend"><span class="lg cur"></span>who you buy from now <span class="lg best"></span>cheapest <span class="lg big"></span>full-service distributor <span class="lg odd">!</span>far from the others: probably a different pack size, not counted · Prices run cheapest → most expensive. Tap one to open its page, fix it, or mark it the wrong product.</p>`
     : `<div class="list"><div class="empty">${cmpCheaper ? "Nothing is cheaper elsewhere right now." : cmpShow === "need" ? "Nothing on the Order list can be compared." : "Nothing to compare yet."}</div></div>`}`;
 }
 /* ---------- Compare: switch every ticked product to its cheapest supplier, with one Undo ---------- */
@@ -4164,6 +4214,10 @@ function wireCompare(){
   $("#cmpRefresh") && ($("#cmpRefresh").onclick = () => cmpRun("update", picked()));
   $("#cmpWeb") && ($("#cmpWeb").onclick = () => cmpRun("web", [...cmpSel].map(byId).filter(Boolean)));
   $("#cmpMpn") && ($("#cmpMpn").onclick = () => cmpRun("mpn", items.filter(i => compareable(i) && !clean(i.mfr))));
+  document.querySelectorAll("[data-cfindall]").forEach(b => b.onclick = async () => { const it = byId(b.dataset.cfindall); if (!it || cmpBusy) return; b.disabled = true;
+    const miss = compareSups().filter(s => !(offerAt(it, s) && Number(offerAt(it, s).price) > 0));
+    for (const [i, s] of miss.entries()) { b.textContent = `Searching ${supShort(s)} (${i + 1} of ${miss.length})…`; try { await findAt(it, s); } catch {} }
+    render(); });
   document.querySelectorAll("[data-cfind]").forEach(b => b.onclick = async () => { const it = byId(b.dataset.cfind); if (!it || cmpBusy) return; b.disabled = true; b.textContent = "Searching…"; await findAt(it, b.dataset.sup); render(); });
   document.querySelectorAll("[data-cmpopen]").forEach(b => b.onclick = () => { const it = byId(b.dataset.cmpopen); if (it) openItem(it); });
   document.querySelectorAll("[data-cmp]").forEach(b => b.onclick = () => { const it = byId(b.dataset.cmp); if (it) cmpCellPanel(it, b.dataset.sup, !!b.dataset.ew); });
