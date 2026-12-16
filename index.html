@@ -1464,6 +1464,9 @@ table.cmp td.cs b{color:var(--ok);font-family:var(--f-mono)}
 .linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 #sec-ord .usehint{margin-top:8px}
 table.cmp th.ce, table.cmp td.ce{border-left:2px dashed var(--line)}
+table.cmp .gsep{border-left:2px solid var(--line-strong, var(--line))}
+table.cmp tr.cmpgrp th,table.cmp tr.cmpgrp td{position:static;box-shadow:none;border-top:0;padding:4px 8px 0;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:transparent}
+table.cmp tr.cmpgrp th[scope=colgroup]{border-bottom:2px solid var(--line)}
 header #addBtn{display:none!important}
 .newprodrow{display:flex;justify-content:flex-end;margin-bottom:-4px}
 .newprodrow .btn{min-height:42px}
@@ -4020,6 +4023,7 @@ async function notNow(it, f, what){
 const supShort = s => ({ "safco dental supply": "Safco", "darby dental": "Darby", "frontier dental": "Frontier", "henry schein": "Henry Schein", "patterson dental": "Patterson", "burkhart dental supply": "Burkhart" })[keyOf(s)] || s;
 function compareHtml(){
   const sups = compareSups(), rows = cmpRows();
+  const firstOther = sups.some(isBigSup) ? sups.find(s => !isBigSup(s)) : null;
   const totalSave = rows.reduce((a, r) => a + (r.save > 0.004 ? r.save : 0), 0);
   /* what the list leaves out, and why */
   const base = cmpShow === "need" ? items.filter(i => i.need) : items;
@@ -4027,17 +4031,17 @@ function compareHtml(){
   const offNames = [...new Set(offSup.map(i => i.supplier).filter(Boolean))];
   const skipped = base.filter(i => compareable(i) && cmpSkipOf(i)), due = skipped.filter(i => cmpSkipOf(i) === "due");
   const cell = (r, c) => {
-    const o = c.o, it = r.it, k = keyOf(c.s);
+    const o = c.o, it = r.it, k = keyOf(c.s), sep = c.s === firstOther ? " gsep" : "";
     if (!o || !(Number(o.price) > 0)) {
       const url = linkFor(it, c.s), miss = it.links?.[k]?.none;
-      if (url) return `<td class="cc none"><button type="button" class="cfind" data-cmp="${esc(it.id)}" data-sup="${esc(c.s)}" title="Saved ${esc(c.s)} page: no price read yet. Tap to open it, fix the price or remove it.">page</button></td>`;
-      if (readOnly || !clean(it.mfr) || !window.TDC?.mpnSearch) return `<td class="cc none"><span>–</span></td>`;
-      return `<td class="cc none"><button type="button" class="cfind" data-cfind="${esc(it.id)}" data-sup="${esc(c.s)}" title="Search ${esc(c.s)} for part # ${esc(it.mfr)}">${miss ? "retry" : "find"}</button></td>`;
+      if (url) return `<td class="cc none${sep}"><button type="button" class="cfind" data-cmp="${esc(it.id)}" data-sup="${esc(c.s)}" title="Saved ${esc(c.s)} page: no price read yet. Tap to open it, fix the price or remove it.">page</button></td>`;
+      if (readOnly || !clean(it.mfr) || !window.TDC?.mpnSearch) return `<td class="cc none${sep}"><span>–</span></td>`;
+      return `<td class="cc none${sep}"><button type="button" class="cfind" data-cfind="${esc(it.id)}" data-sup="${esc(c.s)}" title="Search ${esc(c.s)} for part # ${esc(it.mfr)}">${miss ? "retry" : "find"}</button></td>`;
     }
     const isBest = r.best && keyOf(r.best.s) === k, isCur = keyOf(it.supplier) === k, odd = r.odd?.has(k);
     const when = o.at ? new Date(o.at).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
     const src = o.kind === "saved" ? "Saved" : (KIND_LBL[o.kind] || "Website");
-    return `<td class="cc${isBest ? " best" : ""}${isCur ? " cur" : ""}${odd ? " odd" : ""}"><button type="button" class="ccb" data-cmp="${esc(it.id)}" data-sup="${esc(c.s)}" title="${esc(c.s)}: ${esc(money(Number(o.price)))}${o.pack ? " / " + esc(o.pack) : ""} · ${esc(src)}${when ? " " + esc(when) : ""}${odd ? " · much cheaper or dearer than the others: probably a different pack size, so it isn't counted" : isCur ? " · who you buy from now" : ""}"><b>${esc(money(Number(o.price)))}${odd ? `<span class="oddmk" aria-label="check pack size">!</span>` : ""}${spBadge(o)}</b><i class="csrc s-${esc(o.kind)}">${esc(src)}${when ? " " + esc(when) : ""}</i></button></td>`;
+    return `<td class="cc${isBest ? " best" : ""}${isCur ? " cur" : ""}${odd ? " odd" : ""}${sep}"><button type="button" class="ccb" data-cmp="${esc(it.id)}" data-sup="${esc(c.s)}" title="${esc(c.s)}: ${esc(money(Number(o.price)))}${o.pack ? " / " + esc(o.pack) : ""} · ${esc(src)}${when ? " " + esc(when) : ""}${odd ? " · much cheaper or dearer than the others: probably a different pack size, so it isn't counted" : isCur ? " · who you buy from now" : ""}"><b>${esc(money(Number(o.price)))}${odd ? `<span class="oddmk" aria-label="check pack size">!</span>` : ""}${spBadge(o)}</b><i class="csrc s-${esc(o.kind)}">${esc(src)}${when ? " " + esc(when) : ""}</i></button></td>`;
   };
   const row = r => { const it = r.it, q = Math.max(1, Number(it.orderQty) || 1), ext = r.cur?.ext;
     return `<tr id="cmp-${esc(it.id)}">
@@ -4066,7 +4070,7 @@ function compareHtml(){
       ${rows.length ? `<details class="cmpext"><summary>Browser extension</summary><div class="extsw" data-extsw="*" data-extname="these products" data-ids="${esc((sel ? rows.filter(r => cmpSel.has(r.it.id)) : rows).map(r => r.it.id).join(","))}">${extSweepHtml("*", "these products", (sel ? rows.filter(r => cmpSel.has(r.it.id)) : rows).map(r => r.it.id).join(","))}</div></details>` : ""}</div>`}
     ${cmpBusy ? `<div class="notice"><span id="cmpProg">${esc(cmpBusy.label)}</span><button type="button" class="btn sm" id="cmpStop">Stop</button></div>` : ""}
     ${rows.length ? `<div class="cmpwrap"><table class="cmp">
-      <thead><tr><th class="cn" scope="col">${readOnly ? "" : `<input type="checkbox" class="cmpall" id="cmpAll" aria-label="Tick all" ${rows.length && rows.every(r => cmpSel.has(r.it.id)) ? "checked" : ""}> `}Product</th>${sups.map(s => `<th scope="col">${esc(supShort(s))}</th>`).join("")}<th scope="col">Saves</th><th scope="col"><span class="sr">Switch</span></th></tr></thead>
+      <thead>${(() => { const nb = sups.filter(isBigSup).length, no = sups.length - nb; return nb && no ? `<tr class="cmpgrp"><td></td><th scope="colgroup" colspan="${nb}">Full-service distributors</th><th scope="colgroup" colspan="${no}" class="gsep">Online &amp; discount</th><td colspan="2"></td></tr>` : ""; })()}<tr><th class="cn" scope="col">${readOnly ? "" : `<input type="checkbox" class="cmpall" id="cmpAll" aria-label="Tick all" ${rows.length && rows.every(r => cmpSel.has(r.it.id)) ? "checked" : ""}> `}Product</th>${sups.map(s => `<th scope="col"${s === firstOther ? ` class="gsep"` : ""}>${esc(supShort(s))}</th>`).join("")}<th scope="col">Saves</th><th scope="col"><span class="sr">Switch</span></th></tr></thead>
       <tbody>${rows.map(row).join("")}</tbody></table></div>
     ${cmpCards(rows, sups, cell)}
     <p class="cmplegend"><span class="lg cur"></span>who you buy from now <span class="lg best"></span>cheapest <span class="lg odd">!</span>far from the others: probably a different pack size, not counted · Tap a price to open its page, fix it, or mark it the wrong product.</p>`
@@ -7315,7 +7319,12 @@ async function loadSiteProfiles(force){
 const profOf = sup => { const h = siteHost(sup); if (!h) return null; return siteProf[h] || Object.values(siteProf).find(p => p.host && (h === p.host || h.endsWith("." + p.host) || p.host.endsWith("." + h))) || null; };
 const autoSup = s => { const p = profOf(canonSup(s) || s); if (p && (p.page === "signin" || p.page === "blocked")) return false; return !SIGNIN_ONLY.includes(keyOf(canonSup(s) || s)); };
 const isHsUrl = u => /(^|\.)henryschein\.com$/i.test((() => { try { return new URL(webHref(u)).hostname.replace(/^www\./, ""); } catch { return ""; } })());
-const compareSups = () => { const v = rules.compareSups; const old = ["henry schein","benco","net32","darby dental"]; const L = Array.isArray(v) && v.length && !(v.length === 4 && v.every((s, i) => keyOf(s) === old[i])) ? v : COMPARE_DEFAULT; return L.map(s => canonSup(s) || s); };
+/* the big full-service distributors (Ryan, 2026-12-15): grouped first, usually the dearer ones */
+const BIG_SUP_ORDER = ["schein", "patterson", "benco", "burkhart"];
+const bigSupRank = s => BIG_SUP_ORDER.findIndex(k => keyOf(s).includes(k));
+const isBigSup = s => bigSupRank(s) >= 0;
+const compareSups = () => { const v = rules.compareSups; const old = ["henry schein","benco","net32","darby dental"]; const L = (Array.isArray(v) && v.length && !(v.length === 4 && v.every((s, i) => keyOf(s) === old[i])) ? v : COMPARE_DEFAULT).map(s => canonSup(s) || s);
+  return [...L.filter(isBigSup).sort((a, b) => bigSupRank(a) - bigSupRank(b)), ...L.filter(s => !isBigSup(s))]; };
 function openPriceListImport(preSup){
   if (!needMe()) return;
   if (!sample) { toast("Reading price lists needs AI: add a Claude, OpenAI or Gemini key in Setup › Data collection"); return; }
