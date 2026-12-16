@@ -1464,6 +1464,7 @@ table.cmp td.cs b{color:var(--ok);font-family:var(--f-mono)}
 .linkbtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:2px}
 #sec-ord .usehint{margin-top:8px}
 table.cmp th.ce, table.cmp td.ce{border-left:2px dashed var(--line)}
+table.cmp .cnwrap,table.subt .cnwrap{display:flex;gap:8px;align-items:center;text-align:left}table.cmp th.cn{min-width:230px}.cnwrap .cntx{min-width:0}.cnwrap .thumb{object-fit:contain;background:#fff}.thumb.nophoto{display:inline-block}
 table.cmp .gsep{border-left:2px solid var(--line-strong, var(--line))}
 table.cmp tr.cmpgrp th,table.cmp tr.cmpgrp td{position:static;box-shadow:none;border-top:0;padding:4px 8px 0;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:transparent}
 table.cmp tr.cmpgrp th[scope=colgroup]{border-bottom:2px solid var(--line)}
@@ -3999,7 +4000,7 @@ function cmpCards(rows, sups, cell){
     const lines = r.cells.map(c => tdToDiv(cell(r, c), c.s, supLogo(c.s)));
     if (w) lines.push(`<div class="ccrow cc ce"><span class="ccsup"><span>Elsewhere</span></span><span class="ccval"><button type="button" class="ccb" data-cmp="${esc(r.it.id)}" data-sup="${esc(w.src)}" data-ew="1"><b>${esc(money(Number(w.price)))}</b><small>${esc(w.pack || "")}</small><i class="csrc">${esc(w.src)}</i></button></span></div>`);
     return `<div class="ccard">
-      <div class="cchead">${readOnly ? "" : `<input type="checkbox" class="cmpchk" data-cmpsel="${esc(r.it.id)}" ${cmpSel.has(r.it.id) ? "checked" : ""} aria-label="Tick ${esc(r.it.name)}">`}<div><button type="button" class="cnb" data-cmpopen="${esc(r.it.id)}">${esc(r.it.name)}</button><small>${clean(r.it.mfr) ? `MPN ${esc(r.it.mfr)}` : `<span class="nompn">No MPN</span>`}${r.it.units ? " · " + esc(r.it.units) : ""}${r.it.need ? ` · order ${fmtQ(r.it.orderQty)}` : ""}</small></div></div>
+      <div class="cchead">${readOnly ? "" : `<input type="checkbox" class="cmpchk" data-cmpsel="${esc(r.it.id)}" ${cmpSel.has(r.it.id) ? "checked" : ""} aria-label="Tick ${esc(r.it.name)}">`}${r.it.photo ? `<img class="thumb" loading="lazy" alt="" src="blob.php?id=${esc(r.it.photo)}" onerror="this.remove()" style="object-fit:contain;background:#fff">` : ""}<div><button type="button" class="cnb" data-cmpopen="${esc(r.it.id)}">${esc(r.it.name)}</button><small>${clean(r.it.mfr) ? `MPN ${esc(r.it.mfr)}` : `<span class="nompn">No MPN</span>`}${r.it.units ? " · " + esc(r.it.units) : ""}${r.it.need ? ` · order ${fmtQ(r.it.orderQty)}` : ""}</small></div></div>
       ${lines.join("")}
       ${r.save > 0.004 ? `<div class="ccsave">Save <b>${esc(money(r.save))}</b> at ${esc(r.best.s)}</div>` : ""}
     </div>`; }).join("")}</div>`;
@@ -4045,8 +4046,8 @@ function compareHtml(){
   };
   const row = r => { const it = r.it, q = Math.max(1, Number(it.orderQty) || 1), ext = r.cur?.ext;
     return `<tr id="cmp-${esc(it.id)}">
-      <th class="cn" scope="row">${readOnly ? "" : `<input type="checkbox" class="cmpchk" data-cmpsel="${esc(it.id)}" ${cmpSel.has(it.id) ? "checked" : ""} aria-label="Tick ${esc(it.name)}">`}<button type="button" class="cnb" data-cmpopen="${esc(it.id)}">${esc(it.name)}</button>
-        <small>${ext ? `${esc(it.supplier || "No supplier")} <b class="mono">${esc(money(r.cur.p))}</b> · ` : ""}${it.need ? `order ${fmtQ(q)} · ` : ""}${clean(it.mfr) ? `MPN ${esc(it.mfr)}` : `<span class="nompn">No MPN</span>`}</small></th>
+      <th class="cn" scope="row"><div class="cnwrap">${readOnly ? "" : `<input type="checkbox" class="cmpchk" data-cmpsel="${esc(it.id)}" ${cmpSel.has(it.id) ? "checked" : ""} aria-label="Tick ${esc(it.name)}">`}${it.photo ? `<img class="thumb" loading="lazy" alt="" src="blob.php?id=${esc(it.photo)}" onerror="this.remove()">` : `<span class="thumb nophoto" aria-hidden="true"></span>`}<div class="cntx"><button type="button" class="cnb" data-cmpopen="${esc(it.id)}">${esc(it.name)}</button>
+        <small>${ext ? `${esc(it.supplier || "No supplier")} <b class="mono">${esc(money(r.cur.p))}</b> · ` : ""}${it.need ? `order ${fmtQ(q)} · ` : ""}${clean(it.mfr) ? `MPN ${esc(it.mfr)}` : `<span class="nompn">No MPN</span>`}</small></div></div></th>
       ${r.cells.map(c => cell(r, c)).join("")}
       <td class="cs">${r.save > 0.004 ? `<b>${esc(money(r.save))}</b><small>${it.need ? `on ${fmtQ(q)}` : "each"}</small>` : r.comparable ? `<small>best</small>` : ""}</td>
       <td class="ca">${!readOnly && cmpSkipOf(it) ? `<button type="button" class="btn sm ghost" data-cmpunskip="${esc(it.id)}">Show again</button>` : !readOnly && r.save > 0.004 ? `${r.best?.o?.url ? `<button type="button" class="btn sm${r.save >= 5 ? " pri" : ""}" data-cmpsw="${esc(it.id)}" data-sup="${esc(r.best.s)}" title="Buy from ${esc(r.best.s)} from now on">Switch</button>` : ""}<button type="button" class="btn sm ghost" data-cmpskip="${esc(it.id)}" title="Keep buying where you do now. Hidden for 6 months, then checked again.">Not now</button>` : ""}</td>
@@ -6396,8 +6397,8 @@ function subsHtml(){
     const tc = top?.c;
     return `<tr id="sub-${esc(it.id)}" class="${best ? "win" : ""}${open ? " open" : ""}">
       <td class="sc">${can ? `<input type="checkbox" class="cmpchk" data-subsel="${esc(it.id)}" ${subSel.has(it.id) ? "checked" : ""} aria-label="Tick ${esc(it.name)}">` : ""}</td>
-      <th scope="row" class="sn"><button type="button" class="cnb" data-subopen="${esc(it.id)}">${esc(it.name)}</button>
-        <small>${it.supplier ? esc(it.supplier) + " · " : ""}${m.pu != null ? `<b class="mono">${perU(m.pu, unit)}</b>` : m.p ? `${esc(money(m.p))} / ${esc(it.units || "?")}` : "no price saved"}</small></th>
+      <th scope="row" class="sn"><div class="cnwrap">${it.photo ? `<img class="thumb" loading="lazy" alt="" src="blob.php?id=${esc(it.photo)}" onerror="this.remove()">` : `<span class="thumb nophoto" aria-hidden="true"></span>`}<div class="cntx"><button type="button" class="cnb" data-subopen="${esc(it.id)}">${esc(it.name)}</button>
+        <small>${it.supplier ? esc(it.supplier) + " · " : ""}${m.pu != null ? `<b class="mono">${perU(m.pu, unit)}</b>` : m.p ? `${esc(money(m.p))} / ${esc(it.units || "?")}` : "no price saved"}</small></div></div></th>
       <td class="sb">${busyHere ? `<span class="hint">${esc(run.msg || "Searching…")}</span>` : !S ? `<span class="hint">${due ? "Due for a fresh search" : "Not searched yet"}</span>${can && !run ? ` · <button type="button" class="linkbtn" data-subgo="${esc(it.id)}">Find</button>` : ""}` : top ? `<a href="${esc(webHref(top.x.url))}" target="_blank" rel="noopener">${esc(top.x.title)}</a><small>${esc(top.x.sup)}${top.x.price ? ` · ${esc(money(top.x.price))} / ${esc(top.x.pack || "?")}` : ""}</small>` : `<span class="hint">${all.length ? "No cheaper match" : "Nothing found"}</span>`}
         ${S && (all.length || S.specs?.length) ? `<button type="button" class="linkbtn subtog" data-subrow="${esc(it.id)}" aria-expanded="${open}">${open ? "Hide options" : more > 0 ? `${more} more option${more === 1 ? "" : "s"}` : "Details"}</button>` : ""}</td>
       <td class="su">${tc?.pu != null ? `<b class="mono">${perU(tc.pu, unit)}</b>${tc.pct != null ? ` <span class="${tc.per > 0 ? "lo" : "hi"}">${tc.per > 0 ? "−" : "+"}${Math.abs(tc.pct)}%</span>` : ""}` : ""}</td>
