@@ -5,7 +5,10 @@
    and folded groups are remembered on this device. Works after every re-render (it watches the page).
    A heading with data-nofold (e.g. Settings list page on phones) is only a heading: no arrow, no folding.
    A heading with data-fold-phone starts folded on phones (640px and narrower) until it is opened there;
-   that choice is remembered like any other fold (e.g. the Daysheet's "At a glance" cards). */
+   that choice is remembered like any other fold (e.g. the Daysheet's "At a glance" cards).
+   Back closes a panel (Ryan, 2026-12-16): while a dialog or sheet (class "tdc-scrim") is open, the phone's or
+   browser's Back closes it, the same as Esc or its Close button, instead of leaving the page. Unsaved changes
+   still ask first, because it goes through the app's own Esc / Close. */
 (function(){
   "use strict";
   var KEY="tdc-folds:"+location.pathname;
@@ -67,5 +70,40 @@
   var pending=false;
   function later(){if(pending)return;pending=true;requestAnimationFrame(function(){pending=false;scan()})}
   function start(){scan();new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
+})();
+(function(){
+  "use strict";
+  /* Back closes the open panel: one history entry while any .tdc-scrim is showing. */
+  if(!window.history||!history.pushState)return;
+  var marked=false,ours=false,busy=false;
+  function shown(){
+    var all=document.querySelectorAll(".tdc-scrim"),top=null;
+    for(var i=0;i<all.length;i++){if(!all[i].hidden&&all[i].getClientRects().length)top=all[i]}
+    return top;
+  }
+  function mark(){try{history.pushState({tdcPanel:1},"",location.href);marked=true}catch(e){}}
+  function check(){
+    if(busy)return;
+    var open=!!shown();
+    if(open&&!marked)mark();
+    else if(!open&&marked){marked=false;if(history.state&&history.state.tdcPanel){ours=true;history.back()}}
+  }
+  addEventListener("popstate",function(){
+    if(ours){ours=false;return}
+    if(!marked)return;
+    marked=false;
+    var top=shown();if(!top)return;
+    busy=true;
+    document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true,cancelable:true}));
+    setTimeout(function(){
+      var still=shown();
+      if(still&&still===top){var c=still.querySelector("[data-close],.tdc-dialog-close,button[aria-label=\"Close\"]");if(c)c.click()}
+      setTimeout(function(){busy=false;if(shown())mark()},60);
+    },60);
+  });
+  var pending=false;
+  function later(){if(pending)return;pending=true;requestAnimationFrame(function(){pending=false;check()})}
+  function start(){check();new MutationObserver(later).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class","open"]})}
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
 })();
