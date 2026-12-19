@@ -35,8 +35,10 @@ html .tdc-gh > :last-child:not(:first-child):not(.tdc-gcount):not(.tdc-gchev){ma
 html .tdc-gh .tdc-gcount{font-family:"JetBrains Mono",ui-monospace,monospace!important;font-stretch:normal!important;font-size:13px!important;font-weight:600!important;letter-spacing:0!important;padding:1px 8px!important;border-radius:99px!important;background:var(--gc-soft,var(--sunk))!important;color:var(--ink,var(--fg))!important}
 html .tdc-gh .tdc-gchev{display:inline-flex!important;align-items:center!important;justify-content:center!important;width:24px!important;height:24px!important;color:var(--muted)!important;transition:transform .15s!important;text-transform:none!important;letter-spacing:0!important}
 html .tdc-gh .tdc-gchev svg{width:18px!important;height:18px!important}
-html .tdc-gh[aria-expanded="false"] .tdc-gchev{transform:rotate(-90deg)!important}
-html .tdc-gh:focus-visible{outline:2px solid var(--accent)!important;outline-offset:3px!important;border-radius:6px!important}
+html .tdc-gh[data-open="false"] .tdc-gchev{transform:rotate(-90deg)!important}
+html button.tdc-gchev{appearance:none!important;-webkit-appearance:none!important;background:none!important;border:0!important;padding:0!important;margin:0!important;cursor:pointer!important;font:inherit!important;border-radius:6px!important}
+html .tdc-gchev:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px!important}
+@media (pointer:coarse){html button.tdc-gchev{width:44px!important;height:44px!important;margin:-10px!important}}
 html .tdc-gh > :first-child > a{font:inherit!important;letter-spacing:inherit!important;text-transform:inherit!important;color:inherit!important;text-decoration:none!important;display:inline-flex!important;align-items:center!important;gap:8px!important}
 html .tdc-gh > :first-child > a:hover{text-decoration:underline!important}
 html .tdc-gh button,html .tdc-gh label,html .tdc-gh input,html .tdc-gh > :not(:first-child) a{text-transform:none!important;letter-spacing:0!important;font-stretch:normal!important}
