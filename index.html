@@ -2067,6 +2067,13 @@ table.subt tr.subexp > td{background:var(--sunk);border-top:0;padding:4px 12px 1
 .stog[aria-pressed="true"] i::after{left:13px}
 .stog:disabled{cursor:default;opacity:.7}
 @media (pointer:coarse){.stog{min-height:44px}}
+/* Switch supplier list (item Tools menu) */
+.swslist{display:flex;flex-direction:column;gap:6px}
+.swsrow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.swsrow:hover{border-color:var(--accent)}
+.swsrow .swsn{flex:1;font-weight:600}
+.swsrow .swsp{white-space:nowrap}
+.swsrow .swsp small{color:var(--muted)}
 /* Compare prices: price line per product (2026-12-15) */
 .pllist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
 .plall{display:flex;gap:8px;align-items:center;padding:8px 12px;font-size:12.5px;color:var(--muted);border-bottom:1px solid var(--line)}
@@ -5965,6 +5972,7 @@ async function openItem(it, prefill){
     ${readOnly ? "" : `<div class="pmenu imenu" id="ptoolsMenu" hidden>
       <button type="button" class="pmi" id="tChgPhoto">${ic("camera")}${it.photo ? "Change photo…" : "Add a photo…"}</button>
       <button type="button" class="pmi" id="tPrices">${ic("dollar")}Compare prices</button>
+      ${it.id ? `<button type="button" class="pmi" id="tSwSup">${ic("cart")}Switch supplier…</button>` : ""}
       <button type="button" class="pmi" id="tHist">${ic("history")}Product history</button>
       <button type="button" class="pmi" id="tLabel">${ic("tag")}Print shelf label</button>
       <button type="button" class="pmi" id="tAlt">${ic("search")}Find alternatives</button>
@@ -6032,6 +6040,7 @@ $("#rcvBtn") && ($("#rcvBtn").onclick = async () => { if (await saveIfChanged(it
       } catch(e) { toast(dbErr(e)); if (openVals) openVals.countEvery = was; cs.value = clean(it.countEvery ?? ""); try { syncDirty(); } catch {} }
     }; }
   $("#tLabel") && ($("#tLabel").onclick = () => shelfLabels([it]));
+  $("#tSwSup") && ($("#tSwSup").onclick = () => { $("#ptoolsMenu").hidden = true; const go = () => switchSupplier(byId(it.id) || it); if (cardDirty()) leavePrompt(go); else go(); });
   $("#tAlt") && ($("#tAlt").onclick = () => { $("#ptoolsMenu").hidden = true; const go = () => findAlternatives(it); if (cardDirty()) leavePrompt(go); else go(); });
   $("#tArch") && ($("#tArch").onclick = () => { $("#ptoolsMenu").hidden = true; const go = () => archiveItem(it); if (cardDirty()) leavePrompt(go); else go(); });
   $("#tPrices") && ($("#tPrices").onclick = () => { $("#ptoolsMenu").hidden = true; const go = () => goCompare(it); if (cardDirty()) leavePrompt(go); else go(); });
@@ -6776,6 +6785,46 @@ function useOffer(it, o){
     if (o.sku) patch.sku = o.sku;
     try { const done = await write(it.id, patch); const fresh = byId(it.id) || it; Object.assign(fresh, done);   /* show the new supplier and price now, not when the sync catches up */
       logIt("Edited", it, `switched supplier ${it.supplier || "–"} → ${o.src} at ${money(Number(o.price))}`); toast(`Now ordering from ${o.src}`); closePanel(); openItem(fresh); render(); }
+    catch(e) { toast(dbErr(e)); }
+  };
+}
+
+/* Switch supplier (item Tools menu): pick any supplier; one with a price for this exact product goes through
+   useOffer, otherwise you give the product page (pre-filled when one is saved) and, if you know it, the price. */
+function switchSupplier(it){
+  if (!needMe()) return;
+  const sups = orderedSuppliers().map(g => g.name).filter(s => keyOf(s) !== keyOf(it.supplier));
+  const info = s => { const o = offerAt(it, s); return { s, o: o && Number(o.price) > 0 ? o : null, url: (o && o.url) || linkFor(it, s) }; };
+  const rows = sups.map(info).sort((a, b) => (!!b.o - !!a.o) || (a.o && b.o ? Number(a.o.price) - Number(b.o.price) : 0) || (!!b.url - !!a.url));
+  const row = (r, i) => `<button type="button" class="swsrow" data-swsi="${i}">${supLogo(r.s)}<span class="swsn">${esc(r.s)}</span>
+      <span class="swsp">${r.o ? `<b>${esc(money(Number(r.o.price)))}</b>${r.o.pack ? `<small> / ${esc(r.o.pack)}</small>` : ""}` : r.url ? `<small>page saved, no price</small>` : `<small>no page yet</small>`}</span></button>`;
+  openPanel(`<div class="ph"><div><h2>Switch supplier</h2><div class="lastby">${esc(it.name)}${it.supplier ? ` · now from ${esc(it.supplier)}` : ""}</div></div><button class="iconbtn" type="button" id="swsBack">Back</button></div>
+    <p class="hint">Pick where to order this from. Suppliers with a price for this exact product are listed first, cheapest first.</p>
+    <div class="swslist">${rows.map(row).join("")}</div>`);
+  $("#swsBack").onclick = () => openItem(byId(it.id) || it);
+  document.querySelectorAll("[data-swsi]").forEach(b => b.onclick = () => { const r = rows[+b.dataset.swsi]; if (r.o && r.o.url) useOffer(it, r.o); else switchSupplierTo(it, r.s, r.url); });
+}
+function switchSupplierTo(it, sup, url){
+  openPanel(`<div class="ph"><h2>Switch to ${esc(sup)}?</h2><button class="iconbtn" type="button" id="sstBack">Back</button></div>
+    <p>${esc(it.name)} will be ordered from <b>${esc(sup)}</b>.</p>
+    <label class="fld"><span>Product page at ${esc(sup)}</span><input id="sstUrl" type="url" inputmode="url" placeholder="https://…" value="${esc(url || "")}"></label>
+    ${url ? "" : `<p class="hint" style="margin-top:-4px"><a href="#" id="sstFind" target="_blank" rel="noopener">${ic("search")}Search ${esc(sup)} for this product ↗</a></p>`}
+    <label class="fld"><span>Price (if you know it)</span><input id="sstPrice" type="text" inputmode="decimal" placeholder="$0.00"></label>
+    ${it.supplier ? `<label class="chkline" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="sstKeep" checked> Keep ${esc(it.supplier)} as a backup source (it stays in price checks)</label>` : ""}
+    <div class="actions savebar"><button class="btn" type="button" id="sstCancel">Cancel</button><button class="btn pri grow" id="sstGo" type="button">Switch supplier</button></div>`);
+  const back = () => switchSupplier(byId(it.id) || it);
+  $("#sstBack").onclick = back; $("#sstCancel").onclick = back;
+  const f = $("#sstFind"); if (f) { const site = supplierSite(sup); const q = encodeURIComponent([clean(it.mfr), it.name].filter(Boolean).join(" "));
+    f.href = site ? `https://www.google.com/search?q=site%3A${encodeURIComponent(site)}+${q}` : `https://www.google.com/search?q=${encodeURIComponent(sup)}+${q}`; }
+  $("#sstGo").onclick = async () => {
+    const link = clean($("#sstUrl").value), pr = priceNum($("#sstPrice").value), keep = $("#sstKeep")?.checked;
+    const alt = Array.isArray(it.altSources) ? [...it.altSources] : [];
+    if (keep && it.supplier && !alt.some(a => keyOf(a.supplier) === keyOf(it.supplier))) alt.push({ supplier: it.supplier, link: it.link || "", sku: it.sku || "", price: it.unitCost || "", units: it.units || "", at: Date.now() });
+    const patch = { supplier: sup, link, altSources: alt.filter(a => keyOf(a.supplier) !== keyOf(sup)) };
+    if (pr > 0) patch.unitCost = pr.toFixed(2);
+    if (clean(it.sku)) patch.sku = "";   /* the old supplier's item # doesn't apply; Update from supplier page fills the new one */
+    try { const done = await write(it.id, patch); const fresh = byId(it.id) || it; Object.assign(fresh, done);
+      logIt("Edited", it, `switched supplier ${it.supplier || "–"} → ${sup}${pr > 0 ? " at " + money(pr) : ""}`); toast(`Now ordering from ${sup}`); closePanel(); openItem(fresh); render(); }
     catch(e) { toast(dbErr(e)); }
   };
 }
