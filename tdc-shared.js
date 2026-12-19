@@ -1,7 +1,8 @@
 /* TDC shared script — TDC-Office-Plan/brand/tdc-shared.js
    ONE copy lives in every TDC app next to index.html and must match this file exactly (the design check compares them).
    Load it with <script src="tdc-shared.js" defer></script>. It needs nothing from the app.
-   What it does: group headings (class "tdc-gh") get the fold arrow; tapping a heading folds or opens its group,
+   What it does: group headings (class "tdc-gh") get the fold arrow, a real button (the heading stays a heading for
+   screen readers, #324); tapping the heading or the arrow folds or opens its group,
    and folded groups are remembered on this device. Works after every re-render (it watches the page).
    A heading with data-nofold (e.g. Settings list page on phones) is only a heading: no arrow, no folding.
    A heading with data-fold-phone starts folded on phones (640px and narrower) until it is opened there;
@@ -32,21 +33,25 @@
     return Object.prototype.hasOwnProperty.call(folds,k)?!!folds[k]:phoneDefault(h);
   }
   function apply(h){
-    var k=label(h),shut=isShut(h,k);
-    h.setAttribute("aria-expanded",shut?"false":"true");
+    var k=label(h),shut=isShut(h,k),c=h.querySelector(".tdc-gchev");
+    h.setAttribute("data-open",shut?"false":"true");
+    if(c)c.setAttribute("aria-expanded",shut?"false":"true");
     rowsOf(h).forEach(function(r){r.classList.toggle("tdc-gfold",shut)});
   }
   function prep(h){
     if(h.dataset.tdcGh)return;
     h.dataset.tdcGh="1";
-    if(!h.hasAttribute("tabindex"))h.setAttribute("tabindex","0");
-    h.setAttribute("role","button");
-    if(!h.querySelector(".tdc-gchev")){
-      var c=document.createElement("span");c.className="tdc-gchev";c.innerHTML=CHEV;
+    /* The heading stays a heading (#324): the fold arrow is the button. Clicking anywhere on the heading still folds. */
+    if(h.getAttribute("role")==="button"){h.removeAttribute("role");if(h.getAttribute("tabindex")==="0")h.removeAttribute("tabindex")}
+    h.removeAttribute("aria-expanded");
+    var c=h.querySelector(".tdc-gchev");
+    if(!c){
+      c=document.createElement("button");c.type="button";c.className="tdc-gchev";c.innerHTML=CHEV;
       var cnt=h.querySelector(".tdc-gcount"),first=h.firstElementChild;
       var after=cnt||first;
       if(after&&after.parentNode===h)h.insertBefore(c,after.nextSibling);else h.appendChild(c);
-    }
+    }else if(c.tagName!=="BUTTON"){c.setAttribute("role","button");c.setAttribute("tabindex","0")}
+    c.setAttribute("aria-label",label(h)||"Group");
     apply(h);
   }
   function scan(root){
@@ -65,7 +70,8 @@
     toggle(h);
   });
   document.addEventListener("keydown",function(e){
-    if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("tdc-gh")&&!e.target.hasAttribute("data-nofold")){e.preventDefault();toggle(e.target)}
+    var t=e.target;
+    if((e.key==="Enter"||e.key===" ")&&t.classList&&t.classList.contains("tdc-gchev")&&t.tagName!=="BUTTON"){var h=t.closest(".tdc-gh");if(h&&!h.hasAttribute("data-nofold")){e.preventDefault();toggle(h)}}
   });
   var pending=false;
   function later(){if(pending)return;pending=true;requestAnimationFrame(function(){pending=false;scan()})}
