@@ -21,6 +21,22 @@ header .topright .tooltabs .tab[data-t="log"][aria-selected="true"]{background:v
 header .topright .tooltabs .tab[data-t="setup"]{border:1.5px solid var(--hb-set);background:var(--hb-set-soft);color:var(--hb-set)}
 header .topright .tooltabs .tab[data-t="setup"][aria-selected="true"]{background:var(--hb-set);border-color:var(--hb-set);color:var(--hb-fg)}
 </style>
+<style>
+/* Slim header (DESIGN.md §5, Ryan 2026-12-19): one line (name + date | practice logo in the middle | tools),
+   then the header buttons in a row under it. Phones (640px and narrower) are unchanged. */
+@media (min-width:641px){
+  html header .top{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;grid-template-areas:"title logo tools1" "tools2 tools2 tools2"!important;align-items:center!important;column-gap:16px!important;row-gap:8px!important}
+  html header .top .brand{display:contents!important}
+  html header .top .logo{grid-area:logo!important;justify-self:center!important;align-self:center!important;margin:0!important}
+  html header .top .logo img{height:42px!important;width:auto!important}
+  html header .titlerow{grid-area:title!important;display:flex!important;flex-direction:row!important;align-items:baseline!important;gap:14px!important;padding-left:0!important;justify-self:start!important;min-width:0}
+  html header .apptitle{font-size:24px!important}
+  html header .top .brand > span{display:none!important}
+  html header .toolrow{grid-area:tools1!important;justify-self:end!important;align-self:center!important;padding-top:0!important}
+  html header .toolrow2{grid-area:tools2!important;justify-self:stretch!important;display:flex!important;justify-content:flex-start!important;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+}
+@media (min-width:641px) and (max-width:1023.98px){html header .top .logo{display:none!important}html header .top{grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"title tools1" "tools2 tools2"!important}}
+</style>
 </head>
 <body>
 <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
